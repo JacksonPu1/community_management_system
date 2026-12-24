@@ -1,0 +1,6 @@
+<%@ page pageEncoding="UTF-8" %>
+  <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/footer.css">
+  <%-- 接入服务端 Session 与数据后，替换 mock.js 及其对应的数据适配逻辑。 --%>
+  <script defer src="${pageContext.request.contextPath}/assets/js/mock.js"></script>
+  <script defer src="${pageContext.request.contextPath}/assets/js/common.js"></script>
+  <script defer src="${pageContext.request.contextPath}/assets/js/footer.js"></script>

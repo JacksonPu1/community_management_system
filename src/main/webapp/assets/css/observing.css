@@ -1,0 +1,40 @@
+/* 山野观星夜 · 只控制推荐票内的交互，页面底层和票孔由 terrain.css 统一处理。 */
+#scene {
+  position:absolute; inset:0; width:100%; height:100%; z-index:3; pointer-events:none;
+  display:block;
+}
+.ticket .seal { opacity:.82; }
+.art.model .sky { visibility:hidden; }
+.art.model .stars *,.art.model .stars::after { animation:none; }
+.art.model { cursor:grab; }
+.art.model:active { cursor:grabbing; }
+#dim-switch {
+  position:absolute; z-index:5; left:16px; top:16px; font-size:12px;
+  padding:5px 12px; gap:7px; min-height:32px; border-radius:999px;
+  color:white; background:#07153699; border:1px solid #ffffff45;
+  backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px);
+}
+#dim-switch::after { content:''; position:absolute; inset:-6px 0; }
+#dim-switch[aria-pressed=false] { background:#071536cb; }
+#dim-switch:hover { background:#0d1e4edf; }
+#dim-switch:focus-visible { outline-color:white; }
+#dim-switch svg { width:14px; height:14px; }
+#dim-switch i { width:1px; height:12px; background:#ffffff55; }
+#dim-switch[aria-pressed=true] span:last-child, #dim-switch[aria-pressed=false] span:first-of-type { color:#cbdbf1; font-weight:400; }
+@media(max-width:1100px) {
+  #dim-switch { top:auto; bottom:10px; left:10px; }
+}
+@media(max-width:760px) {
+  .art { aspect-ratio:2.24; }
+  #dim-switch { bottom:8px; left:8px; min-height:32px; gap:6px; padding:3px 9px; }
+  #dim-switch svg { width:13px; height:13px; }
+  #dim-switch::after { inset:-6px -4px; }
+}
+@media(max-width:365px) {
+  #dim-switch { left:6px; padding:4px 8px; }
+  #dim-switch svg { display:none; }
+}
+@media(prefers-reduced-motion:no-preference) {
+  #scene { animation: scene-appear .24s ease; }
+  @keyframes scene-appear { from { opacity:0; } }
+}

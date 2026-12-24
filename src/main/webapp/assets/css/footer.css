@@ -1,0 +1,69 @@
+/* 页脚沿用全站的磨砂底板，并叠加与活动票面呼应的细网点。 */
+#footer {
+  color:var(--muted);
+  font-size:clamp(14px,1.05vw,16px);
+  background:
+    radial-gradient(circle, #2448850d 1px, transparent 1.3px) center / 18px 18px,
+    linear-gradient(112deg,#f8fcffd9,#e7f2ffce);
+  box-shadow:0 -6px 26px #203c670b;
+}
+.foot-content {
+  display:grid;
+  grid-template-columns:1.45fr 1fr 1fr minmax(21em,1.6fr);
+  gap:3%;
+  padding-block:clamp(36px,3.6vw,60px);
+}
+.foot-content > * { display:flex; flex-direction:column; align-items:flex-start; }
+.foot-brand .logo { color:var(--ink); font-size:2em; line-height:1.18; }
+.foot-brand .logo::after { display:none; }
+.foot-brand p { margin:.65em 0 1.35em; letter-spacing:.09em; }
+.foot-brand .btn { padding-inline:1.12em; color:var(--blue); }
+.foot-content h2 {
+  margin:.3em 0 .68em;
+  font-size:1.16em; color:var(--ink); letter-spacing:.035em;
+}
+.foot-content :is(section,nav) :is(a,button,p) {
+  display:inline-flex; align-items:center; gap:.6em;
+  min-height:2.48em; font-weight:500; line-height:1.55; text-align:left;
+}
+.foot-content :is(section,nav) :is(a,button) {
+  transition:color var(--fast), transform var(--fast) var(--ease);
+}
+.foot-campus svg { color:var(--blue); width:1.1em; height:1.1em; }
+.foot-campus .forward { width:1em; height:1em; margin-left:-.3em; }
+.foot-credit {
+  padding:1.3em 0; border-top:1px solid var(--line);
+  font-size:max(13px,.9em); letter-spacing:.035em; text-align:center;
+}
+.foot-guide dt { margin-top:1em; font-weight:700; }
+.foot-guide dd { margin-top:.3em; color:var(--muted); line-height:1.75; }
+
+@media (hover:hover) {
+  .foot-content :is(section,nav) :is(a,button):hover {
+    color:var(--blue); text-decoration:underline; text-underline-offset:.3em;
+  }
+}
+@media (pointer:coarse) {
+  .foot-content :is(section,nav) :is(a,button) { min-height:44px; }
+}
+@media (max-width:850px) {
+  .foot-content { grid-template-columns:1.36fr 1fr 1fr 1.8fr; }
+}
+@media (max-width:720px) {
+  .foot-content { grid-template-columns:1fr 1fr; gap:22px 12px; padding-block:28px; }
+  .foot-brand {
+    grid-column:1/-1; display:grid; grid-template-columns:1fr auto;
+    row-gap:6px; justify-items:start; align-items:center;
+  }
+  .foot-brand p { margin:0; }
+  .foot-brand .btn { grid-column:2; grid-row:1/3; }
+  .foot-content h2 { margin:0 0 .5em; }
+  .foot-campus { grid-column:1/-1; }
+  .foot-credit { padding-block:1.2em max(1.2em,env(safe-area-inset-bottom)); }
+}
+@media (prefers-reduced-transparency:reduce) {
+  #footer { background:#f1f6ff; }
+}
+@media (forced-colors:active) {
+  .foot-content a { text-decoration:underline; }
+}
