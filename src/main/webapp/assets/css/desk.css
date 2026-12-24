@@ -1,0 +1,405 @@
+/* 工作台共享布局与视觉规范。颜色、圆角、基础控件见 common.css。 */
+main.desk {
+  display: grid;
+  grid-template-columns: 15% minmax(0,1fr);
+  gap: clamp(24px,2.35vw,36px);
+  margin-inline: auto;
+  min-height: calc(100vh - 164px);
+  padding-bottom: clamp(28px, 2.2vw, 36px);
+  font-size: var(--base);
+}
+.desk-side {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  border-right: 1px solid var(--line);
+  padding-right: 7%;
+}
+.desk-side h2 {
+  font-size: 1.55em;
+  line-height: 1.4;
+  margin: 10px 0 1.1em;
+  overflow-wrap: anywhere;
+}
+.desk-side select { font-size: 16px; margin: -10px 0 12px; }
+.desk-side a {
+  display: flex;
+  align-items: center;
+  gap: .8em;
+  padding: .8em 1em;
+  min-height: var(--control-height);
+  white-space: nowrap;
+  font-weight: 600;
+  border-radius: var(--radius-control);
+  transition: background-color var(--fast),color var(--fast);
+}
+.desk-side svg { width: 1.15em; height: 1.15em; }
+.desk-side a:hover, .desk-tabs button:hover { background: #f4f6fa; }
+.desk-side a[aria-current] { background: #e4ecff; color: var(--blue); }
+.desk-side .has-applications { position:relative; }
+.desk-side .has-applications::after {
+  content:""; position:absolute; width:7px; height:7px; top:8px; right:6px;
+  border-radius:50%; background:#d24e24; box-shadow:0 0 0 2px #fff9;
+}
+@media (min-width:1101px) and (max-width:1300px) {
+  [data-role="admin"] .desk-side a { gap:.55em; padding-inline:.7em; }
+}
+
+.desk-body { min-width: 0; overflow-wrap: anywhere; }
+.desk-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin: 10px 0 clamp(24px,1.8vw,28px);
+}
+.desk-header h1 {
+  font-size: clamp(28px,2.9vw,44px);
+  line-height: 1.4;
+  width: fit-content;
+}
+.desk-header .btn { min-height: max(2.6em, var(--control-height)); }
+.desk-tabs {
+  display: flex;
+  gap: clamp(3px,1vw,16px);
+  border-bottom: 1px solid var(--line);
+  padding: 4px 0 19px;
+  margin: 0 0 22px;
+  flex-wrap: wrap;
+}
+.desk-tabs button {
+  font-weight: 600;
+  padding: .38em 1em;
+  border-radius: 99px;
+  white-space: nowrap;
+  min-height: 40px;
+}
+.desk-tabs button[aria-pressed=true] { background: var(--ink); color: white; }
+
+/* 数据概览与列表共用同一套状态、名额和进度表示。 */
+.desk-total {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0,1fr));
+  align-items: center;
+  margin-bottom: clamp(18px,1.65vw,26px);
+  background-color: var(--paper);
+  border-radius: var(--radius-control);
+  padding: .82em 0;
+  font-variant-numeric: tabular-nums;
+}
+.desk-total.overview {
+  grid-template-columns: repeat(4, minmax(0,1fr));
+  padding-right: 33%;
+  background-image: url('../images/observatory.webp');
+  background-position: right bottom -0.68em;
+  background-size: 34% auto;
+  background-repeat: no-repeat;
+}
+.desk-total > div { padding-left: 18%; position:relative; }
+.desk-total > div + div::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 14%;
+  height: 72%;
+  width: 1px;
+  background: #b9ccfb;
+}
+.desk-total dt { font-size: 1em; font-weight: 600; }
+.desk-total dd {
+  font-weight: 750;
+  font-size: clamp(26px,2.86vw,44px);
+  line-height: 1.15;
+  -webkit-text-stroke: .02em;
+}
+.desk-state {
+  display: inline-flex;
+  align-items: center;
+  gap: .55em;
+  white-space: nowrap;
+  font-size: .93em;
+  font-weight: 500;
+  padding: .24em .66em;
+  border-radius: 99px;
+  line-height: 1.34;
+  background: #f1f4f8;
+  color: #455064;
+  --dot: #8593ad;
+}
+.desk-state::before {
+  content: "";
+  width: .55em;
+  height: .55em;
+  border-radius: 50%;
+  background: var(--dot);
+  flex: none;
+}
+.desk-state[data-tone="success"] { background: #e8f9ed; color: #086338; --dot:#099547; }
+.desk-state[data-tone="active"] { background: var(--paper); color: #0b39b6; --dot:var(--blue); }
+.desk-state[data-tone="pending"] { background: #fff3e4; color: #8a4806; --dot:#ee8b0c; }
+.desk-state[data-tone="error"] { background: #fcebee; color: #ab1c33; --dot:var(--red); }
+.desk-event {
+  display: flex;
+  gap: .7em;
+  align-items: center;
+  font-weight: 650;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.desk-event img {
+  width: clamp(54px, 5.95vw, 92px);
+  aspect-ratio: 1.6;
+  object-fit: cover;
+  border-radius: 8px;
+  flex: none;
+}
+.desk-meter {
+  display: grid;
+  gap: .22em;
+  min-width: 5em;
+  max-width: 7.5em;
+  line-height: 1.32;
+}
+.desk-meter i, .desk-meter i::before {
+  display: block;
+  height: .36em;
+  background: #ceddff;
+  border-radius: 99px;
+}
+.desk-meter i::before { content: ''; width: var(--amount); background: var(--blue); }
+
+/* 表格列约束在常见笔记本尺寸下优先保留名称、时间、状态及可点击操作。 */
+.desk-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: clamp(15px,1.41vw,22px);
+  font-variant-numeric: tabular-nums;
+  text-align: left;
+  line-height: 1.5;
+}
+.desk-table tr { border-bottom: 1px solid var(--line); }
+.desk-table th {
+  background: #f3f6fb;
+  padding: .48em .72em;
+  white-space: nowrap;
+  text-align: left;
+}
+.desk-table td {
+  padding: .58em .72em;
+  max-width: 24vw;
+  vertical-align: middle;
+  overflow-wrap: anywhere;
+}
+.desk-table td:first-child { font-weight: 600; }
+.desk-table tbody tr { transition: background-color var(--fast); }
+.desk-table tbody tr:is(:hover,:focus-within) { background: #f6f9ff; }
+.desk-controls {
+  display: flex;
+  align-items: center;
+  gap: 2px 1.1em;
+  flex-wrap: wrap;
+  line-height: 1.4;
+}
+.desk-table .link, .desk-grid .link {
+  font-size: inherit;
+  font-weight: 600;
+  white-space: nowrap;
+  min-height: var(--control-height);
+  padding: 0;
+  text-align: left;
+  max-width: 100%;
+}
+.desk-table .link:disabled { color: var(--muted); cursor: default; }
+.desk .hint {
+  display: block;
+  font-size: .85em;
+  font-weight: 400;
+  margin-top: 3px;
+}
+.desk-empty {
+  padding: clamp(32px, 4vw, 64px) 1em;
+  text-align: center;
+  color: var(--muted);
+}
+.desk-empty svg {
+  display: block;
+  margin: 0 auto .6em;
+  width: 2.8em;
+  height: 2.8em;
+  padding: .7em;
+  color: var(--blue);
+  background: var(--paper);
+  border-radius: 50%;
+}
+
+/* 表单、详情和审核历史 */
+.desk-grid {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: 16px;
+  font-size: 16px;
+}
+.desk-grid .field { min-width: 0; margin: 0; }
+.desk-grid :is(textarea,input,select) { width: 100%; min-width: 0; }
+.desk-grid textarea { display: block; resize: vertical; min-height: 90px; }
+.desk-wide, .desk-grid :is(.actions, .desk-note, .desk-error) { grid-column: 1/-1; }
+.desk-grid .actions { margin: 4px 0 0; flex-wrap: wrap; }
+.desk-note, .desk-error {
+  font-size: 15px;
+  padding: 13px 17px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+  border-radius: var(--radius-control);
+  background: #edf3ff;
+  color: #163e97;
+  margin: 0;
+}
+.desk-note.warn, .desk-error { background: #fff1ed; color: #942f21; }
+.desk-error:empty { display: none; }
+.desk-body > .desk-note { margin: 0 0 26px; }
+.desk-kv {
+  display: grid;
+  grid-template-columns: auto minmax(0,1fr);
+  gap: 14px 18px;
+  line-height: 1.7;
+}
+.desk-kv dt { color: var(--muted); }
+.desk-kv dd, .history p { white-space: pre-wrap; }
+.desk-body h3 { margin: 0 0 18px; font-size: 1.15em; }
+.desk-review { display: grid; }
+.desk-review form { display: flex; flex-direction: column; gap: 16px; }
+.desk-review textarea { width: 100%; min-height: 155px; resize: vertical; }
+.desk-review .field { margin: 0; }
+.history { margin-top: 32px; }
+.history article { border-top: 1px solid var(--line); padding: 16px 0; }
+.history .hint { display: inline; padding-left: 8px; }
+.history p { margin-top: 6px; font-size: .94em; }
+
+@media (min-width: 761px) {
+  #activity-list .desk-table { table-layout: fixed; }
+  #activity-list th:nth-child(1) { width: 24%; }
+  #activity-list th:nth-child(2) { width: 20%; }
+  #activity-list th:nth-child(3) { width: 14.5%; }
+  #activity-list th:nth-child(4) { width: 17%; }
+  [data-role="admin"] #activity-list th:nth-child(1) { width: 33%; }
+  #activity-list .desk-meter { min-width: 0; }
+  #activity-list .desk-event > span { min-width: 0; }
+  .desk-table td:nth-child(2) { word-break: normal; }
+}
+@media (max-width: 1200px) {
+  .desk-table th, .desk-table td { padding-inline: .55em; }
+  .desk-controls { column-gap: .85em; }
+}
+@media (max-width: 1100px) {
+  main.desk {
+    grid-template-columns: minmax(0,1fr);
+    grid-template-rows: auto 1fr;
+    gap: 20px;
+  }
+  .desk-side {
+    flex-direction: row;
+    align-items: center;
+    flex-wrap: wrap;
+    border: 0;
+    border-bottom: 1px solid var(--line);
+    padding: 0 0 14px;
+  }
+  .desk-side a { padding: .65em .8em; gap: .5em; }
+  .desk-side h2 { margin: 0 18px 0 0; font-size: 1.24em; }
+  .desk-side select { width: auto; margin: 0 12px 0 0; }
+}
+@media (min-width: 761px) and (max-width: 900px) {
+  #activity-list th:first-child { width: 25%; }
+  #activity-list .desk-event { gap: .48em; }
+  #activity-list .desk-event img { width: 44px; }
+  .desk-table .desk-controls { column-gap: .6em; }
+}
+
+@media (max-width: 760px) {
+  main.desk { font-size: 15px; gap: 16px; padding-top: 10px; }
+  .desk-side { padding-bottom: 10px; }
+  .desk-side h2 { margin: 0 auto 0 0; }
+  .desk-side a { font-size: 14px; padding: .7em; }
+  .desk-side svg, [data-role="admin"] .desk-side h2 { display: none; }
+  .desk-side select { flex-basis:100%; margin:0; order: 3; }
+  [data-role="admin"] .desk-side {
+    display: grid;
+    grid-template-columns: repeat(3,minmax(0,1fr));
+    gap: 4px;
+  }
+  [data-role="admin"] .desk-side a {
+    font-size: clamp(13px,3.6vw,15px);
+    padding: .6em 0;
+    justify-content: center;
+  }
+  .desk-header { flex-wrap: wrap; margin: 0 0 18px; }
+  .desk-header h1 { font-size: 25px; }
+  .desk-header .btn { padding-inline: 1.1em; font-size: 14px; }
+  .desk-tabs { display: grid; grid-template-columns: repeat(6,1fr); gap: 3px; margin: 0; padding: 0 0 12px; }
+  .desk-tabs button { min-height: 40px; font-size: 14px; padding: 0 .28em; }
+  .desk-total, .desk-total.overview {
+    padding: 12px 0;
+    background-image: none;
+    margin-bottom: 12px;
+    grid-template-columns: repeat(4,minmax(0,1fr));
+  }
+  .desk-total > div { padding: 0; text-align: center; }
+  .desk-total dt { font-size: 13px; }
+  .desk-total dd { font-size: 24px; }
+  .desk-table, .desk-table tbody, .desk-table tr { display: block; }
+  .desk-table thead { display: none; }
+  .desk-table tr { padding: 14px 0; }
+  .desk-table td {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding: 4px 0;
+    max-width: none;
+    align-items: center;
+    font-size: 15px;
+  }
+  .desk-table td:first-child { font-size: 17px; font-weight: 700; }
+  .desk-table td:not(:first-child)::before {
+    content: attr(data-name);
+    color: var(--muted);
+    font-size: 14px;
+    min-width: 60px;
+  }
+  .desk-table .hint { margin: 0; font-size: 14px; }
+  .desk-meter { display: flex; align-items: center; gap: 10px; max-width: none; }
+  .desk-meter i { width: min(28vw,120px); }
+  .desk-grid { grid-template-columns: minmax(0,1fr); }
+  .desk-review textarea { min-height: 90px; }
+  .desk-kv { font-size: 15px; gap: 9px 12px; }
+  .desk-note { font-size: 14px; }
+  .desk-body > .desk-note { margin: 14px 0; }
+  .history .hint { display: block; padding: 4px 0; }
+  /* 活动表将状态置于活动名旁，保留真实列名用于辅助阅读。 */
+  #activity-list tr {
+    display: grid;
+    grid-template-columns: minmax(0,1fr) auto;
+    gap: 5px;
+  }
+  #activity-list td { padding: 0; }
+  #activity-list td:is(:nth-child(2),:nth-child(4),:nth-child(5)) { grid-column: 1/-1; }
+  #activity-list td:nth-child(3) { grid-column: 2; grid-row: 1; }
+  #activity-list td:nth-child(3)::before, #activity-list td:last-child::before { display: none; }
+  #activity-list td:last-child { justify-content: flex-end; }
+  #activity-list .desk-controls { gap: 0 24px; }
+}
+@media (max-width: 373px) {
+  .desk-tabs { grid-template-columns: repeat(3,1fr); }
+}
+@media (max-width: 355px) {
+  .desk-meter i { width: 24vw; }
+}
+
+@media (prefers-reduced-motion:no-preference) {
+  .desk-meter i::before { animation: fill-meter .48s var(--ease) both; transform-origin: left; }
+  @keyframes fill-meter { from { transform: scaleX(0); } }
+  .desk-side svg { transition: transform var(--fast) var(--ease); }
+  .desk-side a:hover svg { transform: translateX(2px); }
+  .desk-event img { transition: transform .28s var(--ease); }
+  .leader-title:hover img { transform: scale(1.055); }
+}

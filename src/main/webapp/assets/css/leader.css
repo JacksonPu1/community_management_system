@@ -1,0 +1,248 @@
+/* 社团工作台。表格、按钮和字段的通用样式见 desk.css、common.css。 */
+.leader-back {
+  white-space: nowrap;
+  font-size: max(15px, .88em);
+  min-height: 44px;
+}
+
+.leader-title {
+  display: block;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.leader-title:hover,
+.leader-title:focus-visible {
+  color: var(--blue);
+  text-decoration: underline;
+  text-underline-offset: .22em;
+}
+
+#activity-list .desk-table td:first-child {
+  max-width: min(22vw, 380px);
+}
+
+.leader-form {
+  max-width: 880px;
+  gap: 18px 22px;
+}
+
+.leader-form,
+.leader-detail,
+.desk-profile {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  padding: clamp(20px, 2vw, 28px);
+  box-shadow: var(--shadow-card);
+}
+.desk-profile { max-width: 740px; }
+
+.leader-form .field input,
+.leader-form .field select {
+  min-height: 48px;
+}
+
+.leader-form .actions,
+.desk-profile .actions {
+  margin-top: 8px;
+}
+
+.leader-form textarea,
+.desk-profile textarea {
+  line-height: 1.75;
+}
+
+.leader-detail {
+  max-width: 900px;
+  overflow-wrap: anywhere;
+  display: grid;
+  gap: 20px;
+  font-size: clamp(16px, 1.2vw, 18px);
+}
+
+.leader-detail h2,
+.leader-detail h3 {
+  line-height: 1.5;
+  margin: 0 0 16px;
+}
+
+.leader-detail .desk-kv {
+  gap: 16px 26px;
+}
+
+.leader-history,
+#detail-actions {
+  padding-top: 21px;
+  border-top: 1px solid var(--line);
+}
+
+.leader-history article:first-of-type { border: 0; padding-top: 0; }
+
+.leader-history h2,
+.leader-history h3 {
+  font-size: 1.15em;
+}
+
+.leader-history .history {
+  margin: 0;
+}
+
+.leader-history .hint:not(:last-child) {
+  margin: 0 0 16px;
+}
+
+#detail-actions .warn {
+  color: var(--red);
+}
+
+#detail-actions .link {
+  min-height: 44px;
+}
+
+.roster-heading {
+  display: flex;
+  align-items: center;
+  gap: 10px 20px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+
+.roster-heading h2 {
+  font-size: clamp(20px, 1.65vw, 25px);
+  overflow-wrap: anywhere;
+}
+
+.roster-heading .desk-state {
+  font-size: 16px;
+}
+
+.desk .leader-profile-meta {
+  font-size: 16px;
+  margin-bottom: 28px;
+  overflow-wrap: anywhere;
+}
+
+.roster-bar,
+.roster-filter {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 16px;
+}
+
+.checkin.btn {
+  font-size: clamp(15px,1.1vw,17px);
+  color: var(--blue);
+  border-color: #b9ccfb;
+}
+#participant-list td:last-child { width: 28%; }
+@media (prefers-reduced-motion:no-preference) {
+  .signed-now { animation: check-in-flash 1.2s var(--ease); }
+  @keyframes check-in-flash {
+    0%,30% { background: #d6fae2; }
+    100% { background: transparent; }
+  }
+}
+
+.roster-bar {
+  justify-content: space-between;
+  margin: 24px 0 20px;
+  flex-wrap: wrap;
+}
+
+.roster-search {
+  position: relative;
+  width: min(100%, 360px);
+}
+
+.roster-search svg {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  left: 14px;
+  pointer-events: none;
+}
+
+.roster-search input {
+  padding-left: 45px;
+  width: 100%;
+}
+
+#participant-list [data-clear] {
+  display: flex;
+  margin: 16px auto;
+}
+
+@media (max-width: 760px) {
+  .leader-form, .leader-detail, .desk-profile {
+    border: 0;
+    box-shadow: none;
+    padding: 0;
+  }
+  .leader-form {
+    gap: 16px;
+  }
+
+  #activity-list .desk-table td:first-child {
+    max-width: none;
+  }
+
+  .leader-detail .desk-kv {
+    gap: 12px;
+  }
+
+  .roster-bar {
+    margin: 20px 0 10px;
+    flex-wrap: nowrap;
+    gap: 8px;
+  }
+
+  .roster-search { flex: 1; min-width: 0; }
+  .roster-search input { padding-left: 36px; }
+  .roster-search svg { left: 9px; }
+  .roster-filter { font-size: 0; gap: 0; }
+  .roster-filter select { font-size: 16px; padding-inline: 7px; max-width: 126px; }
+
+  #participant-list tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1.6fr) auto minmax(0, 1.35fr);
+    gap: 0 9px;
+  }
+  #participant-list td { padding: 0; }
+  #participant-list td::before { display: none; }
+  #participant-list td:nth-child(2) { grid-row: 2; font-size: 14px; color: var(--muted); }
+  #participant-list td:nth-child(3) { grid-column: 2; grid-row: 1/3; min-width: 7em; justify-content: center; }
+  #participant-list td:last-child {
+    grid-column: 3;
+    grid-row: 1/3;
+    width: auto;
+    justify-content: flex-end;
+    text-align: right;
+    font-size: 14px;
+    color: var(--muted);
+  }
+  .checkin.btn { font-size: 14px; padding-inline: .75em; gap: .3em; }
+
+  .leader-form .actions,
+  .desk-profile .actions {
+    justify-content: stretch;
+  }
+
+  .leader-form .btn,
+  .desk-profile .btn {
+    flex: 1;
+  }
+}
+
+@media (max-width: 355px) {
+  #participant-list td:nth-child(3) { min-width: 0; }
+  #participant-list .desk-state { font-size: 13px; }
+  .checkin.btn { padding-inline: .5em; }
+  .checkin.btn svg { display: none; }
+  .roster-bar { flex-wrap: wrap; }
+  .roster-search { flex-basis: 100%; }
+  .roster-filter { width: 100%; }
+  .roster-filter select { width: 100%; max-width: none; }
+}
