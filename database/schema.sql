@@ -5,11 +5,15 @@ CREATE TABLE IF NOT EXISTS users (
     password_hash VARCHAR(255) NOT NULL,
     real_name VARCHAR(50) NOT NULL,
     student_no VARCHAR(30) UNIQUE,
-    role VARCHAR(20) NOT NULL CHECK (role IN ('STUDENT','LEADER','ADMIN')),
+    role VARCHAR(20) NOT NULL,
     status VARCHAR(20) NOT NULL DEFAULT 'ACTIVE' CHECK (status IN ('ACTIVE','INACTIVE')),
+    leader_club_id BIGINT NULL,
+    is_leader BOOLEAN GENERATED ALWAYS AS (leader_club_id IS NOT NULL) STORED,
     auth_version INT NOT NULL DEFAULT 1,
     version INT NOT NULL DEFAULT 1,
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT chk_user_role CHECK (role IN ('STUDENT','ADMIN')),
+    CONSTRAINT chk_user_leader CHECK (NOT is_leader OR (role='STUDENT' AND status='ACTIVE')),
     CHECK (role <> 'STUDENT' OR student_no IS NOT NULL)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
@@ -23,8 +27,22 @@ CREATE TABLE IF NOT EXISTS clubs (
     status VARCHAR(20) NOT NULL DEFAULT 'ACTIVE' CHECK (status IN ('ACTIVE','INACTIVE')),
     version INT NOT NULL DEFAULT 1,
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE KEY uq_club_leader (id,leader_id),
     FOREIGN KEY (leader_id) REFERENCES users(id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- 主社团必须属于本人。兼任的其他社团按 clubs.leader_id 查询，与报名记录无关。
+-- 先建两张表，再补反向外键。重复导入时跳过已存在的外键。
+SET @jiye_fk_sql = IF(
+    EXISTS (SELECT 1 FROM information_schema.REFERENTIAL_CONSTRAINTS
+             WHERE CONSTRAINT_SCHEMA=DATABASE() AND TABLE_NAME='users'
+               AND CONSTRAINT_NAME='fk_user_leader_club'),
+    'DO 0',
+    'ALTER TABLE users ADD CONSTRAINT fk_user_leader_club FOREIGN KEY (leader_club_id,id) REFERENCES clubs(id,leader_id)'
+);
+PREPARE jiye_fk FROM @jiye_fk_sql;
+EXECUTE jiye_fk;
+DEALLOCATE PREPARE jiye_fk;
 
 CREATE TABLE IF NOT EXISTS activities (
     id BIGINT PRIMARY KEY AUTO_INCREMENT,
@@ -92,8 +110,12 @@ CREATE TABLE IF NOT EXISTS activity_reviews (
 CREATE TABLE IF NOT EXISTS leader_applications (
     id BIGINT PRIMARY KEY AUTO_INCREMENT,
     student_id BIGINT NOT NULL,
-    club_id BIGINT NOT NULL,
-    prior_leader_id BIGINT NOT NULL,
+    club_id BIGINT NULL,
+    prior_leader_id BIGINT NULL,
+    proposed_name VARCHAR(100),
+    proposed_category VARCHAR(50),
+    proposed_description TEXT,
+    proposed_contact VARCHAR(100),
     reason VARCHAR(300) NOT NULL,
     plan VARCHAR(500) NOT NULL,
     status VARCHAR(20) NOT NULL DEFAULT 'PENDING'
@@ -110,6 +132,11 @@ CREATE TABLE IF NOT EXISTS leader_applications (
     FOREIGN KEY (student_id) REFERENCES users(id),
     FOREIGN KEY (club_id) REFERENCES clubs(id),
     FOREIGN KEY (prior_leader_id) REFERENCES users(id),
+    CHECK (
+        (proposed_name IS NULL AND club_id IS NOT NULL AND prior_leader_id IS NOT NULL)
+        OR (proposed_name IS NOT NULL AND proposed_category IS NOT NULL AND prior_leader_id IS NULL
+            AND ((status='APPROVED') = (club_id IS NOT NULL)))
+    ),
     FOREIGN KEY (reviewer_id) REFERENCES users(id),
     CHECK (status<>'REJECTED' OR CHAR_LENGTH(TRIM(comment))>0)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

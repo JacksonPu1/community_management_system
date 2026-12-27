@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  if (!App.allowed || App.role !== 'leader' || !App.club) return;
+  if (!App.allowed || !App.club) return;
   const { club, db, params, fieldError } = App;
 
   function profilePage() {

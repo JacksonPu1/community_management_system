@@ -59,7 +59,6 @@
       <label class="field">用户角色
         <select name="role" required>
           <option value="student">注册学生</option>
-          <option value="leader">社团负责人</option>
           <option value="admin">系统管理员</option>
         </select>
       </label>
@@ -67,9 +66,9 @@
         <input name="studentNo" maxlength="30" required placeholder="输入唯一学号">
       </label>
       <label class="field">初始密码
-        <input name="password" type="password" autocomplete="new-password" required placeholder="请设置初始密码">
+        <input name="password" type="password" autocomplete="new-password" required minlength="8" maxlength="128" placeholder="8 至 128 个字符">
       </label>
-      <p class="desk-note" data-account-note>账号保存在本机，请勿使用真实个人信息和密码。</p>
+      <p class="desk-note" data-account-note>学生可在「社团申请」提交建社或接任申请。审批通过后，该学生账号即可管理对应社团。</p>
       <div class="actions">
         <button type="button" class="btn" data-cancel>取消</button>
         <button type="submit" class="btn primary">保存用户</button>

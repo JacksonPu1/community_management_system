@@ -2,8 +2,8 @@
 (() => {
   'use strict';
   const {db,role} = App;
-  async function change(path, fields, message) {
-    const result = await App.post(path,fields);
+  async function change(path, fields, message, form = null) {
+    const result = await App.post(path,fields,form);
     if (!result) return {ok:false,message:''};
     const next = await App.read(role === 'student' ? '/leader-applications/mine' : '/admin/leader-applications');
     if (!next) {
@@ -17,7 +17,7 @@
   window.Leadership = {
     mine: () => role === 'student' ? db.leadershipApplications : [],
     all: () => role === 'admin' ? db.leadershipApplications : [],
-    apply: fields => change('/leader-applications',fields,'申请已提交，可在本页查看审核进度。'),
+    apply: (fields, form) => change('/leader-applications',fields,'申请已提交，可在本页查看审核进度。',form),
     withdraw: applicationId => change('/leader-applications/withdraw',{applicationId},'已撤回申请。'),
     review: (applicationId,decision,comment) => change('/admin/leader-applications/review',
        {applicationId,decision:decision === '已通过'?'APPROVED':'REJECTED',comment},

@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  if (!App.allowed || App.role !== 'leader' || !App.club) return;
+  if (!App.allowed || !App.club) return;
   const id = Number(App.params.get('id'));
   const activity = App.db.events.find(e => e.id === id && e.clubId === App.club.id);
   if (!activity || !['已发布', '已取消'].includes(activity.status)) {

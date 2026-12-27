@@ -22,7 +22,20 @@ public final class DatabaseInit {
             while (r.next()) existing.add(r.getString(1));
         }
         // 预先导入过结构的站点无需 CREATE 权限。对非项目数据库拒绝主动建表。
-        if (existing.containsAll(TABLES)) return;
+        if (existing.containsAll(TABLES)) {
+            try (var q=c.createStatement(); var r=q.executeQuery("""
+                SELECT EXISTS (SELECT 1 FROM information_schema.COLUMNS
+                                WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='users' AND COLUMN_NAME='is_leader')
+                   AND EXISTS (SELECT 1 FROM information_schema.COLUMNS
+                                WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='leader_applications' AND COLUMN_NAME='proposed_name')
+                   AND EXISTS (SELECT 1 FROM information_schema.REFERENTIAL_CONSTRAINTS
+                                WHERE CONSTRAINT_SCHEMA=DATABASE() AND TABLE_NAME='users' AND CONSTRAINT_NAME='fk_user_leader_club')
+                """)) {
+                if (!r.next() || !r.getBoolean(1))
+                    throw new SQLException("Incomplete Jiye schema. For a legacy site, back up and run database/upgrade-club-applications.sql before starting.");
+            }
+            return;
+        }
         if (!TABLES.containsAll(existing))
             throw new SQLException("Use an empty Jiye database or import database/schema.sql first.");
         try (var in=DatabaseInit.class.getResourceAsStream("schema.sql"); var q=c.createStatement()) {

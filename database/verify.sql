@@ -23,7 +23,19 @@ SELECT COUNT(*) AS registered, COALESCE(SUM(r.status='PRESENT'),0) AS present,
   FROM activities a JOIN registrations r ON r.activity_id=a.id
  WHERE a.status<>'CANCELLED' AND r.status IN ('REGISTERED','PRESENT');
 
--- 以下三个查询正常时都应返回空集。
+-- 以下查询正常时都应返回空集。任职依据是社团归属，参加活动不产生任职。
+SELECT u.id,u.role,u.status,u.is_leader,u.leader_club_id
+  FROM users u LEFT JOIN clubs c ON c.id=u.leader_club_id AND c.leader_id=u.id
+ WHERE u.role NOT IN ('STUDENT','ADMIN')
+    OR u.is_leader <> (u.leader_club_id IS NOT NULL)
+    OR (u.is_leader AND (c.id IS NULL OR u.role<>'STUDENT' OR u.status<>'ACTIVE'));
+SELECT c.id AS club_id,c.leader_id
+  FROM clubs c LEFT JOIN users u ON u.id=c.leader_id
+ WHERE u.id IS NULL OR NOT u.is_leader OR u.role<>'STUDENT' OR u.status<>'ACTIVE';
+SELECT a.id,a.status,a.club_id
+  FROM leader_applications a
+ WHERE a.proposed_name IS NOT NULL AND ((a.status='APPROVED') <> (a.club_id IS NOT NULL));
+
 SELECT activity_id,student_id,COUNT(*) AS copies
   FROM registrations GROUP BY activity_id,student_id HAVING COUNT(*)>1;
 SELECT a.id,a.title,a.capacity,COUNT(*) AS registered

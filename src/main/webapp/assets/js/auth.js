@@ -50,8 +50,9 @@
     document.querySelector('.auth-stub span').textContent = event.club + '　·　' + event.place;
   }
 
-  function destination(role) {
+  function destination(role, isLeader = false) {
     if (returnPages.get(next) === role) {
+      if (App.leaderPages.has(next) && !isLeader) return App.pages + 'leader-apply.jsp';
       const query = new URLSearchParams();
       for (const k of targetKeys) if (params.has(k)) query.set(k, params.get(k));
       return App.pages + (next === 'mine' ? 'my-registration' : next) + '.jsp' + (query.size ? '?' + query : '');
@@ -68,16 +69,13 @@
     const roles = form.elements.role;
     const hint = document.getElementById('role-hint');
     const descriptions = {
-      student: next === 'leader-apply' ? '请先登录学生账号，继续办理负责人申请。' : '报名校园活动，查看报名与签到记录。',
-      leader: '进入社团工作台，发布活动、管理名单与签到。',
+      student: next === 'leader-apply' ? '登录学生账号，申请创建或接任社团。' : '报名校园活动、申请建社，或管理你负责的社团。',
       admin: '进入管理后台，审核活动、管理社团与用户。'
     };
     function describe() {
       hint.textContent = descriptions[roles.value];
       link.hidden = roles.value !== 'student';
-      const apply = document.getElementById('apply-path');
-      apply.hidden = roles.value !== 'leader';
-      document.querySelector('.auth-links').style.justifyContent = link.hidden && apply.hidden ? 'flex-end' : '';
+      document.querySelector('.auth-links').style.justifyContent = link.hidden ? 'flex-end' : '';
     }
     roles.value = returnPages.get(next) || db.preferredRole || 'student';
     form.addEventListener('change', e => { if (e.target.name === 'role') describe(); });
@@ -100,6 +98,6 @@
     const values = {username:login,password:password.value,role:requestedRole};
     if (signup) Object.assign(values,{realName:realName.value.trim(),studentNo:studentNo.value.trim()});
     const account = await App.post(signup ? '/register' : '/login',values,form);
-    if (account) App.goto(destination(account.role), signup ? '注册成功，已登录学生账号' : '已登录 · ' + account.user.name);
+    if (account) App.goto(destination(account.role, account.user.isLeader), signup ? '注册成功，已登录学生账号' : '已登录 · ' + account.user.name);
   });
 })();

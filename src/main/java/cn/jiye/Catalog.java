@@ -21,20 +21,29 @@ final class Catalog {
     }
     private List<Row> users(String page) throws SQLException {
         if(who.is("admin")) {
-            if (page.equals("admin-users")) return markActive(db.list("""
-              SELECT u.id,u.username,u.real_name AS name,IFNULL(u.student_no,'') AS no,
-                LOWER(u.role) AS role,u.status,u.version,
-                EXISTS(SELECT 1 FROM registrations r WHERE r.student_id=u.id) AS hasHistory
-              FROM users u ORDER BY u.id DESC
-              """));
-            if (page.equals("admin-clubs") || page.equals("admin-applications")) {
-                String pending=page.equals("admin-applications") ?
-                    " OR EXISTS (SELECT 1 FROM leader_applications a WHERE a.student_id=u.id)" : "";
+            if (page.equals("admin-users") || page.equals("admin-clubs")) {
+                boolean accounts=page.equals("admin-users");
+                String extra=accounts ?
+                    ",u.version,EXISTS(SELECT 1 FROM registrations r WHERE r.student_id=u.id) AS hasHistory" : "";
+                String scope=accounts ? " ORDER BY u.id DESC" : " WHERE u.role='STUDENT' ORDER BY u.id";
+                List<Row> students=markActive(db.list("""
+                    SELECT u.id,u.username,u.real_name AS name,IFNULL(u.student_no,'') AS no,
+                      LOWER(u.role) AS role,u.status,u.is_leader AS isLeader,
+                      EXISTS(SELECT 1 FROM leader_applications a WHERE a.student_id=u.id AND a.status='PENDING') AS hasPending
+                    """ + extra+" FROM users u"+scope));
+                for (Row r:students) {
+                    r.put("isLeader",r.yes("isLeader"));
+                    r.put("hasPending",r.yes("hasPending"));
+                    if(accounts) r.put("hasHistory",r.yes("hasHistory"));
+                }
+                return students;
+            }
+            if (page.equals("admin-applications")) {
                 return markActive(db.list("""
-                 SELECT u.id,u.username,u.real_name AS name,LOWER(u.role) AS role,u.status
-                   FROM users u WHERE u.id=? OR u.role='LEADER' OR
-                   EXISTS(SELECT 1 FROM clubs c WHERE c.leader_id=u.id)
-                 """ + pending+" ORDER BY u.id",who.id()));
+                 SELECT u.id,u.real_name AS name,LOWER(u.role) AS role,u.status
+                   FROM users u WHERE u.is_leader OR EXISTS(SELECT 1 FROM leader_applications a WHERE a.student_id=u.id)
+                   ORDER BY u.id
+                 """));
             }
         }
         return who.user()==null?List.of():List.of(who.user());
@@ -73,17 +82,20 @@ final class Catalog {
         if(admin && in.req.getServletPath().equals("/admin/leader-applications")) {
             String q=in.text("q","查询内容",100,false);
             if(!q.isBlank()) {
-                tail+=" AND (LOCATE(?,u.real_name)>0 OR LOCATE(?,u.student_no)>0 OR LOCATE(?,c.name)>0)";
+                tail+=" AND (LOCATE(?,u.real_name)>0 OR LOCATE(?,u.student_no)>0 OR LOCATE(?,COALESCE(a.proposed_name,c.name))>0)";
                 filters.add(q);filters.add(q);filters.add(q);
             }
             if(!in.get("status").isEmpty()) {tail+=" AND a.status=?"; filters.add(in.get("status"));}
         }
         List<Row> records=db.list("""
           SELECT a.id,a.student_id AS studentId,u.real_name AS studentName,u.student_no AS studentNo,
-            a.club_id AS clubId,c.name AS clubName,a.reason,a.plan,a.status,a.created_at AS createdAt,
+            a.club_id AS clubId,COALESCE(a.proposed_name,c.name) AS clubName,
+            IF(a.proposed_name IS NULL,'transfer','create') AS kind,
+            a.proposed_category AS category,a.proposed_description AS description,a.proposed_contact AS contact,
+            a.reason,a.plan,a.status,a.created_at AS createdAt,
             a.withdrawn_at AS withdrawnAt,a.reviewed_at AS reviewedAt,IFNULL(m.real_name,'') AS reviewerName,a.comment
           """ + (admin?",a.prior_leader_id AS priorLeaderId,a.reviewer_id AS reviewerId ":" ") + """
-          FROM leader_applications a JOIN users u ON a.student_id=u.id JOIN clubs c ON a.club_id=c.id
+          FROM leader_applications a JOIN users u ON a.student_id=u.id LEFT JOIN clubs c ON a.club_id=c.id
           LEFT JOIN users m ON a.reviewer_id=m.id
           """ + tail+" ORDER BY a.id DESC",filters.toArray());
         records.forEach(r->r.put("status",STAGES.get(r.str("status"))));
@@ -136,7 +148,7 @@ final class Catalog {
             if(admin && in.optionalId("clubId")>0) {where.append(" AND c.id=?");args.add(in.id("clubId"));}
             if("1".equals(in.get("available"))) where.append(" AND c.status='ACTIVE' AND a.status='PUBLISHED' AND a.signup_start<=NOW() AND NOW()<a.signup_deadline AND COALESCE(n.reg,0)<a.capacity");
         }
-        boolean personal=who.is("student");
+        boolean personal=who.is("student") && !leader;
         String mineCols=personal?",mine.id AS myId,mine.status AS myStatus,mine.checked_in_at AS myTime,mine.registered_at AS myRegistered ":" ";
         String mineJoin=personal?" LEFT JOIN registrations mine ON mine.activity_id=a.id AND mine.student_id=? ":" ";
         if (personal) args.add(0,who.id());

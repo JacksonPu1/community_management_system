@@ -94,7 +94,7 @@
   const admin = role === 'admin';
   const links = admin ? [
     ['admin','待审核','calendar'], ['admin-activities','全部活动','document'], ['admin-clubs','社团管理','building'],
-    ['admin-applications','负责人申请','book'], ['admin-users','用户管理','user'], ['admin-stats','数据统计','stats']
+    ['admin-applications','社团申请','book'], ['admin-users','用户管理','user'], ['admin-stats','数据统计','stats']
   ] : [['leader','活动管理','calendar'], ['club-profile','社团资料','document']];
   let selected = page;
   if (page === 'review') selected = App.params.get('from') === 'all' ? 'admin-activities' : 'admin';
@@ -114,7 +114,7 @@
     function markPending() {
       const n = db.pendingApplications;
       link.classList.toggle('has-applications', n > 0);
-      link.setAttribute('aria-label', n ? '负责人申请，' + n + ' 份待审核' : '负责人申请');
+      link.setAttribute('aria-label', n ? '社团申请，' + n + ' 份待审核' : '社团申请');
     }
     markPending();
     document.addEventListener('leadership-updated', markPending);

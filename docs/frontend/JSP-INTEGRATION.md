@@ -1,6 +1,6 @@
 # 集野 JSP 与 Servlet 接口
 
-应用地址为 `http://localhost:8080/club`。本页路径均相对应用根目录。例：`/club/checkin` 的完整地址为 `http://localhost:8080/club/club/checkin`，第一个 club 是项目名。应用内 JavaScript 从 `data-context-path` 取前缀。
+应用地址为 `http://localhost:8080/club`。本页路径均相对应用根目录。`/club/checkin` 的完整地址为 `http://localhost:8080/club/club/checkin`，第一个 club 是项目名。应用内 JavaScript 从 `data-context-path` 取前缀。
 
 ## 数据如何进入页面
 
@@ -18,7 +18,7 @@
 | 学生注册 | register.jsp，auth.js | POST /register |
 | 登录 | login.jsp，auth.js | POST /login |
 | 我的报名 | my-registration.jsp，mine.js | GET /my/registrations，POST /registration/cancel |
-| 申请成为负责人 | leader-apply.jsp，leader-apply.js | GET /leader-applications/mine，POST /leader-applications 与 /leader-applications/withdraw |
+| 创建或接任社团 | leader-apply.jsp，leader-apply.js | GET /leader-applications/mine，POST /leader-applications 与 /leader-applications/withdraw |
 | 负责人活动管理 | leader.jsp，leader.js | GET /club/activities，POST /activity/submit、/activity/delete、/activity/cancel |
 | 活动表单 | activity-form.jsp，leader-form.js | POST /activity/create、/activity/update |
 | 负责人活动详情 | club-activity.jsp，leader.js | GET /club/activity?id=13，POST /club/summary |
@@ -27,7 +27,7 @@
 | 待审核 | admin.jsp，admin-review.js | GET /admin/activities?status=PENDING |
 | 全部活动 | admin-activities.jsp，admin-review.js | GET /admin/activities |
 | 活动审核 | review.jsp，admin-review.js | GET /admin/review?id=3，POST /admin/review |
-| 负责人申请审核 | admin-applications.jsp，admin-applications.js | GET /admin/leader-applications，POST /admin/leader-applications/review |
+| 社团申请审核 | admin-applications.jsp，admin-applications.js | GET /admin/leader-applications，POST /admin/leader-applications/review |
 | 社团管理 | admin-clubs.jsp，admin-directory.js | GET 或 POST /admin/clubs |
 | 用户管理 | admin-users.jsp，admin-directory.js | GET 或 POST /admin/users |
 | 数据统计 | admin-stats.jsp，admin-stats.js | GET /admin/stats，可选 clubId |
@@ -36,11 +36,12 @@
 
 ## 提交约定
 
-- 账号注册提交 username、realName、studentNo、password。公开注册固定为学生。登录提交 username、password、role，身份值为 student、leader 或 admin。修改密码提交 previous、password。
+- 账号注册提交 username、realName、studentNo、password。公开注册固定为学生。登录提交 username、password、role，身份仅可取 `student` 或 `admin`。学生任职后仍使用 student，`user.isLeader` 表示是否负责社团，`selectedClubId` 表示页面当前操作的社团。修改密码提交 previous、password。
 - 活动表单提交 title、category、location、capacity、signupStart、signupDeadline、startTime、endTime、description。日期使用业务时区 UTC+8 的 YYYY-MM-DDTHH:mm。新建携带 clubId，编辑及删除、送审、取消携带 id 和 version。审核提交 activityId、revision、result、comment，结果取 APPROVED 或 REJECTED。两类版本用途不同，version 保护一次编辑，revision 标记一轮送审。
 - 报名和取消只提交 activityId。名单签到提交 activityId、registrationId。提交总结携带活动 id、summary 和可选 summaryVersion，首次留空。签到率按签到人数除以有效报名人数计算，零分母显示破折号。
-- 申请提交 clubId、reason、plan。撤回用 applicationId。管理员审批提交 applicationId、decision、comment。审批通过要求任职关系仍与申请时一致。学生身份保留，退出后可另选负责人入口。
-- 维护账号或社团时，action=save 对应新增和编辑，action=status 对应启用或停用，状态取 ACTIVE 或 INACTIVE。编辑、切换状态携带 id、version，停用仍有任职的账号时同时指定 replacementId。社团表单提交 name、category、description、contact、leaderId。负责人维护资料只提交 clubId、version、description、contact。
+- 建社申请提交 `kind=create`、clubName、category、description、reason、plan，可选 contact。接任申请提交 `kind=transfer`、clubId、reason、plan。申请人由会话确定。撤回使用 applicationId。管理员审批提交 applicationId、decision、comment，decision 取 APPROVED 或 REJECTED，驳回时必须填写意见。建社申请通过后才有 clubId。接任要求社团仍启用且负责人未变更。
+- 维护账号或社团时，action=save 对应新增和编辑，action=status 对应启用或停用，状态取 ACTIVE 或 INACTIVE。编辑、切换状态携带 id、version，停用仍有任职的账号时同时指定 replacementId。用户列表的“社团负责人”筛选只检查 isLeader。新增或编辑账号只可指定学生或管理员。
+- 社团表单提交 name、category、description、contact、leaderId。选择已有学生时，leaderId 为该学生的用户编号。仅在新增社团时可传 `leaderId=new`，同时提交 username、realName、studentNo、password。学生须启用且没有待审核申请。负责人维护资料只提交 clubId、version、description、contact。
 - 返回码 400 表示字段格式或业务输入有误，401 表示未登录或登录失败，403 表示无权操作或页面令牌失效，404 表示记录不可见，409 表示状态冲突或名额不足。
 
 ## 初始数据与权限

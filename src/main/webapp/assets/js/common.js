@@ -11,15 +11,17 @@
   const params = new URLSearchParams(location.search);
   const user = db.user;
   const role = user ? db.sessionRole : 'guest';
-  const clubs = role === 'leader' ? db.clubs.filter(c => c.leaderId === user.id) : [];
+  const isLeader = role === 'student' && user.isLeader;
+  const clubs = isLeader ? db.clubs.filter(c => c.leaderId === user.id) : [];
   const club = clubs.find(c => c.id === db.selectedClubId) || clubs[0] || null;
   const categories = ['文艺','运动','学术','公益','户外'];
   const names = {guest: '游客', student: '注册学生', leader: '社团负责人', admin: '系统管理员'};
   // 白名单只包含受限页面，禁止通过 next 指向站外地址或其他角色工作台。
+  const leaderPages = new Set(['leader', 'activity-form', 'club-activity', 'club-profile', 'participants']);
   const returnPages = new Map([
     ['mine', 'student'], ['my-registration', 'student'], ['leader-apply', 'student'],
     ['admin-applications', 'admin'],
-    ...['leader', 'activity-form', 'club-activity', 'club-profile', 'participants'].map(k => [k, 'leader']),
+    ...Array.from(leaderPages, k => [k, 'student']),
     ...['admin', 'admin-activities', 'admin-clubs', 'admin-users', 'admin-stats', 'review'].map(k => [k, 'admin'])
   ]);
   const filterKeys = ['q', 'cat', 'sort', 'feature', 'view', 'date', 'available'];
@@ -30,8 +32,8 @@
   const keys = required ? targetKeys : ['register', 'login'].includes(page) ? ['event', 'next', ...targetKeys, ...filterKeys] : filterKeys;
   for (const k of keys) if (params.has(k)) loginParams.set(k, params.get(k));
   const loginUrl = pages + 'login.jsp' + (loginParams.size ? '?' + loginParams : '');
-  const destinations = {guest: home, student: home, leader: pages + 'leader.jsp', admin: pages + 'admin.jsp'};
-  const allowed = (!required || required === role) && !(required === 'leader' && !club);
+  const destinations = {guest: home, student: home, admin: pages + 'admin.jsp'};
+  const allowed = required === 'leader' ? Boolean(club) : !required || required === role;
 
   const esc = text => String(text ?? '').replace(/[&<>"']/g, ch =>
     ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'}[ch]));
@@ -206,17 +208,17 @@
     const glass = () => top.classList.toggle('scrolled', window.scrollY > 6);
     window.addEventListener('scroll', glass, {passive: true});
     glass();
-    const management = ['admin','leader'].includes(role);
-    const target = management ? destinations[role] :
+    const target = role === 'admin' ? destinations.admin :
       role === 'guest' ? pages + 'login.jsp?next=mine' : pages + 'my-registration.jsp';
-    const second = role === 'admin' ? '管理后台' : role === 'leader' ? '社团工作台' : '我的报名';
+    const second = role === 'admin' ? '管理后台' : '我的报名';
     const active = 'class="active" aria-current="page"';
     top.innerHTML = `<div class="span" id="bar">
       <a class="logo" href="${home}" aria-label="集野首页"><img src="${root}assets/images/mark.svg" alt="">集野</a>
       <nav aria-label="主导航">
         <a href="${home}" ${['index','detail'].includes(page) ? active : ''}>发现活动</a>
-        <a href="${target}" ${required && allowed && page !== 'leader-apply' ? active : ''}>${second}</a>
-        ${role === 'student' ? `<a href="${pages}leader-apply.jsp" ${page === 'leader-apply' ? active : ''}>负责人申请</a>` : ''}
+        <a href="${target}" ${required === 'admin' || page === 'my-registration' ? active : ''}>${second}</a>
+        ${role === 'student' ? `<a href="${pages}leader-apply.jsp" ${page === 'leader-apply' ? active : ''}>社团申请</a>` : ''}
+        ${isLeader ? `<a href="${pages}leader.jsp" ${required === 'leader' ? active : ''}>社团工作台</a>` : ''}
       </nav>
       <div class="who">
         ${user ? `<button type="button" class="member" id="change-password" aria-label="修改密码" title="修改密码　${esc(user.name)} · ${names[role]}">
@@ -264,15 +266,15 @@
   window.App = {
     db, user, role, club, clubs, allowed, page, params, now, names, root, home, pages, post, read, destinations,
     categories, cover, image, esc, icon, fmt, count, stage, modal, close, notify, fieldError, missing,
-    confirm: confirmAction, goto: go, loginUrl, returnPages, filterKeys, targetKeys, reveal, unwatch, reduced
+    confirm: confirmAction, goto: go, loginUrl, returnPages, leaderPages, filterKeys, targetKeys, reveal, unwatch, reduced
   };
   header();
   if (!allowed) {
     const main = document.getElementById('main');
     main.classList.remove('desk');
-    const noClub = required === 'leader' && role === 'leader';
-    const message = noClub ? '请联系管理员指定负责的社团。' :
-      user ? '当前账号是' + names[role] + '，无法访问此页面。' : '请先使用' + names[required] + '账号登录。';
+    const noClub = required === 'leader' && role === 'student';
+    const message = noClub ? '可在「社团申请」提交建社或接任申请。' :
+      user ? '当前账号是' + names[role] + '，无法访问此页面。' : '请先使用' + names[required === 'leader' ? 'student' : required] + '账号登录。';
     main.innerHTML = `<section class="notice"><h1>${noClub ? '暂未分配社团' : '需要' + names[required] + '身份'}</h1>
       <p>${message}</p>
       <div class="actions"><a href="${home}" class="btn">返回首页</a>

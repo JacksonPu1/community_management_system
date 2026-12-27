@@ -38,7 +38,7 @@ final class Accounts {
             db.insert("INSERT INTO users(username,real_name,student_no,password_hash,role) VALUES(?,?,?,?,'STUDENT')",
                     name,real,no,Passwords.hash(pass));
         }
-        Row u=db.one("SELECT id,username,password_hash,real_name,student_no,role,status,auth_version FROM users WHERE username=? FOR SHARE",name);
+        Row u=db.one("SELECT id,username,password_hash,real_name,student_no,role,status,auth_version,is_leader,leader_club_id FROM users WHERE username=? FOR SHARE",name);
         boolean verified=signup || (u!=null && Passwords.verify(pass,u.str("password_hash")));
         if (u==null) Passwords.hash(pass);
         Identity logged=verified?Identity.resolve(db,u,role,0):null;
@@ -51,17 +51,17 @@ final class Accounts {
         sameVersion(u,in);
         return u;
     }
-    private void leader(long id,boolean existing) throws SQLException {
-        Row candidate=db.one("SELECT role,status FROM users WHERE id=? FOR SHARE",id);
-        if (candidate==null || !"ACTIVE".equals(candidate.str("status")) ||
-            !("LEADER".equals(candidate.str("role")) || (existing && "STUDENT".equals(candidate.str("role")))))
-            throw bad("leaderId","请选择已启用的社团负责人。");
-    }
     private String nextStatus(Row item) {
         String desired=in.get("status");
         if (!desired.equals("ACTIVE") && !desired.equals("INACTIVE")) throw bad("status","账号或社团状态无效。");
         if (desired.equals(item.str("status"))) throw conflict("状态已经更改，请刷新后再操作。");
         return desired;
+    }
+    private long createAccount(String role,String no) throws SQLException {
+        String username=username(), name=in.need("realName","姓名",50);
+        unique(username,no,0);
+        return db.insert("INSERT INTO users(username,real_name,student_no,role,password_hash) VALUES(?,?,?,?,?)",
+                username,name,no,role,Passwords.hash(in.password(true)));
     }
     Row users() throws SQLException {
         actor.need("admin");
@@ -70,23 +70,19 @@ final class Accounts {
         if ("status".equals(in.get("action"))) {
             require(old!=null && id!=actor.id());
             String status=nextStatus(old);
-            if (status.equals("INACTIVE") && db.exists("SELECT 1 FROM clubs WHERE leader_id=? FOR UPDATE",id)) {
-                long replacement=in.id("replacementId");
-                require(replacement!=id);
-                leader(replacement,false);
-                db.update("UPDATE clubs SET leader_id=?,version=version+1 WHERE leader_id=?",replacement,id);
+            if (status.equals("INACTIVE") && db.exists("SELECT 1 FROM clubs WHERE leader_id=?",id)) {
+                Leadership.transfer(db,id,in.id("replacementId"),null,false);
             }
             db.update("UPDATE users SET status=?,auth_version=auth_version+1,version=version+1 WHERE id=?",status,id);
             return row("id",id);
         }
         if (!in.get("action").equals("save")) throw bad("action","未知的账号操作。");
-        String username=username(), name=in.need("realName","姓名",50), role=in.role();
-        String no=role.equals("STUDENT")?studentNo():null;
-        unique(username,no,id);
+        String role=in.role(), no=role.equals("STUDENT")?studentNo():null;
         if (old==null) {
-            id=db.insert("INSERT INTO users(username,real_name,student_no,role,password_hash) VALUES(?,?,?,?,?)",
-                    username,name,no,role,Passwords.hash(in.password(true)));
+            id=createAccount(role,no);
         } else {
+            String username=username(), name=in.need("realName","姓名",50);
+            unique(username,no,id);
             boolean changed=!old.str("role").equals(role);
             if (changed && (actor.id()==id || db.exists("SELECT 1 FROM clubs WHERE leader_id=?",id)
                 || db.exists("SELECT 1 FROM registrations WHERE student_id=?",id)
@@ -114,11 +110,18 @@ final class Accounts {
         } else if ("save".equals(in.get("action"))) {
             String name=in.need("name","社团名称",100), cat=in.category();
             String desc=in.text("description","社团简介",4000,false),contact=in.text("contact","联系方式",100,false);
-            long lead=in.id("leaderId");
-            leader(lead,old!=null && lead==old.num("leader_id"));
-            if (db.exists("SELECT 1 FROM clubs WHERE name=? AND id<>?",name,id)) throw bad("name","已存在同名社团。");
-            if(old==null) id=db.insert("INSERT INTO clubs(name,category,description,contact,leader_id) VALUES(?,?,?,?,?)",name,cat,desc,contact,lead);
-            else db.update("UPDATE clubs SET name=?,category=?,description=?,contact=?,leader_id=?,version=version+1 WHERE id=?",name,cat,desc,contact,lead,id);
+            if (old==null) {
+                long lead="new".equals(in.get("leaderId")) ? createAccount("STUDENT",studentNo()) : in.id("leaderId");
+                id=Leadership.createClub(db,lead,name,cat,desc,contact,false);
+            } else {
+                long lead=in.id("leaderId");
+                if (db.exists("SELECT 1 FROM clubs WHERE name=? AND id<>?",name,id)) throw bad("name","已存在同名社团。");
+                boolean changed=lead!=old.num("leader_id");
+                if (changed) Leadership.transfer(db,old.num("leader_id"),lead,id,false);
+                // 移交方法已增加社团版本，整个编辑操作只增加一次。
+                db.update("UPDATE clubs SET name=?,category=?,description=?,contact=?,version=version+? WHERE id=?",
+                        name,cat,desc,contact,changed?0:1,id);
+            }
         } else throw bad("action","未知的社团操作。");
         return row("id",id);
     }

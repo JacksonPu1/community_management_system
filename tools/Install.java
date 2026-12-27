@@ -47,7 +47,7 @@ public final class Install {
             try {
                 q.execute("CREATE USER "+account+" IDENTIFIED BY '"+password+"' REQUIRE SSL");
                 userCreated=true;
-                q.execute("GRANT SELECT,INSERT,UPDATE,DELETE,CREATE,REFERENCES ON "+name+".* TO "+account);
+                q.execute("GRANT SELECT,INSERT,UPDATE,DELETE,CREATE,ALTER,REFERENCES ON "+name+".* TO "+account);
                 String setup="bootstrap.username=qa_"+Passwords.random(12)+"\nbootstrap.password="+Passwords.random(24)+"\n";
                 Files.writeString(properties,"url="+jdbc+"\nusername="+name+"\npassword="+password+"\n"+setup, StandardOpenOption.CREATE_NEW);
                 Files.writeString(client,"[client]\nhost=127.0.0.1\nport=33306\nprotocol=tcp\nssl-mode=REQUIRED\nuser="+name+

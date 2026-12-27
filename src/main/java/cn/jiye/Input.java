@@ -40,7 +40,7 @@ final class Input {
     long optionalId(String key) {return get(key).isEmpty()?0:id(key);}
     String role() {
         String role=get("role").toUpperCase(Locale.ROOT);
-        if (!Set.of("STUDENT","LEADER","ADMIN").contains(role)) throw Problem.bad("role","请选择有效的身份。");
+        if (!Set.of("STUDENT","ADMIN").contains(role)) throw Problem.bad("role","请选择学生或管理员身份。");
         return role;
     }
     String category() {

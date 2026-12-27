@@ -109,7 +109,7 @@ public final class Gate implements Filter {
             view.put("csrf",token(session));
             String pref="student";
             if(req.getCookies()!=null) for(Cookie c:req.getCookies())
-                if(c.getName().equals("jiye_role") && Set.of("student","admin","leader").contains(c.getValue())) pref=c.getValue();
+                if(c.getName().equals("jiye_role") && Set.of("student","admin").contains(c.getValue())) pref=c.getValue();
             view.put("preferredRole",pref);
             req.setAttribute("pageData",JSON.toJson(view));
         } catch (Problem e) {

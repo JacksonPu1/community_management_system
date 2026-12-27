@@ -7,7 +7,7 @@ import {readFileSync} from 'node:fs';
 const database=process.argv[2];
 assert.match(database||'',/^jiyeqa[0-9a-f]{16}$/);
 const cnf=join(process.env.LOCALAPPDATA,'JiyeClub',database+'.cnf');
-const sql=query=>execFileSync('mysql.exe',['--defaults-file='+cnf,'-N','-B','-e',query],{encoding:'utf8',windowsHide:true}).trim();
+const sql=query=>execFileSync('mysql.exe',['--defaults-file='+cnf,'-N','-B','-e',query],{encoding:'utf8',windowsHide:true,stdio:'pipe'}).trim();
 assert.equal(sql('SELECT DATABASE(),@@port'),database+'\t33306');
 // 只读取本轮随机测试站的账号。不得回退到业务库配置。
 const setup=readFileSync(join(process.env.LOCALAPPDATA,'JiyeClub',database+'.properties'),'utf8');
@@ -20,6 +20,11 @@ const pwd = randomUUID();
 let checked = 0;
 const test=(v,msg)=>{assert.ok(v,msg);checked++};
 const eq=(v,w,msg)=>{assert.deepEqual(v,w,msg);checked++};
+const checkOwnership=()=>{
+  eq(sql(`SELECT COUNT(*) FROM users u
+    WHERE u.is_leader <> EXISTS(SELECT 1 FROM clubs c WHERE c.leader_id=u.id)
+    OR (u.is_leader AND NOT EXISTS(SELECT 1 FROM clubs c WHERE c.id=u.leader_club_id AND c.leader_id=u.id))`),'0');
+};
 const ok = step=>console.log('PASS',step,checked);
 class Client {
   cookie=''; token='';
@@ -65,7 +70,7 @@ eq([initial[0].name,initial[0].username,initial[0].role,initial[0].active],[site
 eq((await admin.get('/admin/clubs')).clubs.length,0);
 eq((await admin.get('/admin/stats')).totals,{total:0,pending:0,registered:0,present:0,rate:null});
 eq(sql("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE()"),'7');
-eq(sql("SELECT COUNT(*) FROM information_schema.referential_constraints WHERE constraint_schema=DATABASE()"),'14');
+eq(sql("SELECT COUNT(*) FROM information_schema.referential_constraints WHERE constraint_schema=DATABASE()"),'15');
 eq(sql("SELECT COUNT(*) FROM users WHERE password_hash LIKE 'pbkdf2-sha256$%'"),'1');
 for(const table of ['clubs','activities','registrations','activity_reviews','leader_applications','activity_summaries']){
   eq(sql('SELECT COUNT(*) FROM '+table),'0');
@@ -78,11 +83,126 @@ await admin.get('/session');
 await admin.req('/login',{role:'admin',username:siteUser,password:siteSecret},401);
 await admin.login(siteUser,'admin');
 ok('empty database, one initial administrator, password update, session revocation');
+// 空站也能申请建社。只有通过才建社，任职始终绑定提交申请时的学生账号。
+const founder=new Client(),peer=new Client();
+const founderId=await founder.signup('F'), peerId=await peer.signup('P');
+const proposal={kind:'create',clubName:'观星社'+id,category:'学术',description:'一起看星星',contact:'理科楼',
+  reason:'为同学提供观测机会',plan:'每月组织观测',studentId:peerId,leaderId:peerId};
+const applyRoute='/leader-applications',reviewRoute='/admin/leader-applications/review';
+const approveBody=applicationId=>({applicationId,decision:'APPROVED'});
+await admin.req(applyRoute,proposal,403);
+await founder.req(applyRoute,{...proposal,clubName:' '},400);
+await founder.req(applyRoute,{...proposal,category:'其他'},400);
+await founder.req(applyRoute,{...proposal,clubId:1},400);
+const withdrawnProposal=await founder.req(applyRoute,proposal);
+await founder.req(applyRoute,proposal,409);
+await founder.get('/club/profile',403);
+const retiredLogin=new Client();
+await retiredLogin.get('/session');
+await retiredLogin.req('/login',{role:'leader',username:'test_F'+id,password:pwd},400);
+eq((await founder.get('/session')).user.isLeader,false);
+await founder.req(reviewRoute,approveBody(withdrawnProposal.id),403);
+await peer.req(applyRoute+'/withdraw',{applicationId:withdrawnProposal.id},409);
+await founder.req(applyRoute+'/withdraw',{applicationId:withdrawnProposal.id});
+await admin.req(reviewRoute,approveBody(withdrawnProposal.id),409);
+const rejected=await founder.req(applyRoute,proposal);
+await admin.req(reviewRoute,{applicationId:rejected.id,decision:'REJECTED'},400);
+await admin.req(reviewRoute,{applicationId:rejected.id,decision:'REJECTED',comment:'补充观测地点'});
+const applied=await founder.req(applyRoute,{...proposal,plan:'每月在天台组织观测'});
+const mine=(await founder.get(applyRoute+'/mine')).leadershipApplications;
+eq(mine.map(r=>r.status),['待审核','已驳回','已撤回']);
+eq(mine[1].comment,'补充观测地点');
+eq((await peer.get(applyRoute+'/mine')).leadershipApplications,[]);
+eq((await admin.get('/admin/clubs')).clubs.length,0);
+const queue=await admin.get('/admin/leader-applications?status=PENDING&q='+encodeURIComponent('观星'));
+eq(queue.pendingApplications,1);
+eq(queue.leadershipApplications.map(r=>[r.kind,r.clubId,r.clubName,r.studentId,r.category,r.contact]),
+   [['create',null,proposal.clubName,founderId,proposal.category,proposal.contact]]);
+const collision=await peer.req(applyRoute,proposal);
+// 两个管理员窗口同时批准同一份申请，只能产生一个社团。
+const anotherAdmin=new Client();
+await anotherAdmin.login(siteUser,'admin');
+const duplicateReviews=await Promise.all([admin,anotherAdmin].map(c=>
+  c.req(reviewRoute,{...approveBody(applied.id),leaderId:peerId},null)));
+eq(duplicateReviews.map(r=>r.status).sort(),[200,409]);
+const approved=duplicateReviews.find(r=>r.status===200).data;
+await admin.req(reviewRoute,approveBody(applied.id),409);
+await admin.req(reviewRoute,approveBody(collision.id),409);
+await admin.req(reviewRoute,{applicationId:collision.id,decision:'REJECTED',comment:'同名社团已成立'});
+await peer.req(applyRoute,proposal,400);
+await peer.get('/club/profile',403);
+eq((await peer.get('/session')).user.isLeader,false);
+const founded=(await admin.get('/admin/clubs')).clubs;
+eq(founded.length,1);
+eq([founded[0].leaderId,founded[0].name,founded[0].desc,founded[0].contact,founded[0].id],
+   [founderId,proposal.clubName,proposal.description,proposal.contact,approved.clubId]);
+checkOwnership();
+// 临时库中直接尝试把另一名学生指向该社团，外键应拒绝，即使绕过应用也不能冒领。
+assert.throws(()=>sql('START TRANSACTION; UPDATE users SET leader_club_id='+approved.clubId+' WHERE id='+peerId+'; ROLLBACK'),
+  e=>/ERROR (1216|1452) \(23000\)/.test(e.stderr));
+checkOwnership();
+const afterApproval=await founder.get(applyRoute+'/mine');
+eq(afterApproval.leadershipApplications[0].clubId,approved.clubId);
+eq(afterApproval.user.role,'student');
+await founder.req(applyRoute,{...proposal,clubName:'第二个社团'+id},409);
+eq(afterApproval.user.isLeader,true);
+eq(sql('SELECT is_leader, leader_club_id FROM users WHERE id='+founderId),'1\t'+approved.clubId);
+eq((await founder.get('/session')).role,'student');
+eq((await founder.get('/my/registrations')).events.length,0);
+eq((await founder.get('/club/profile')).clubs.map(c=>c.id),[approved.clubId]);
+await founder.get('/admin/users',403);
+const asStudent=new Client();
+await asStudent.login('test_F'+id,'student');
+await asStudent.get('/my/registrations');
+await asStudent.get('/club/profile');
+await retiredLogin.req('/login',{role:'leader',username:'test_F'+id,password:pwd},400);
+ok('student club proposals, withdrawal, rejection, approval, name conflicts, role and session boundaries');
+
+// 管理员仍可手动建社，同时建负责人。任一步失败不应留下多余账号或社团。
+const firstClub={action:'save',name:'首个社团'+id,category:'文艺',leaderId:'new',
+  username:'first_'+id,studentNo:'F'+id,realName:'新负责人',password:randomUUID()};
+await admin.req('/admin/clubs',{...firstClub,password:'short'},400);
+await admin.req('/admin/clubs',{...firstClub,studentNo:''},400);
+await admin.req('/admin/clubs',{...firstClub,studentNo:'T'+id+'F'},409);
+await admin.req('/admin/clubs',{...firstClub,leaderId:initial[0].id},400);
+await admin.req('/admin/users',{action:'save',role:'leader',username:'obsolete_'+id,realName:'旧角色',password:pwd},400);
+await admin.req('/admin/clubs',{...firstClub,username:siteUser},409);
+eq((await admin.get('/admin/users')).users.length,3);
+eq((await admin.get('/admin/clubs')).clubs.length,1);
+const firstSaved=await admin.req('/admin/clubs',{...firstClub,role:'admin'});
+const directory=await admin.get('/admin/clubs');
+const firstLeader=directory.users.find(u=>u.username===firstClub.username);
+eq([firstLeader.name,firstLeader.role,firstLeader.active],['新负责人','student',true]);
+eq(directory.clubs.find(c=>c.id===firstSaved.id).leaderId,firstLeader.id);
+test(!JSON.stringify(directory).includes(firstClub.password),'列表不得返回初始密码');
+const owner=new Client();
+await owner.login(firstClub.username,'student',firstClub.password);
+eq((await owner.get('/club/profile')).clubs[0].id,firstSaved.id);
+await owner.req('/admin/clubs',{...firstClub,name:'不应新增'+id,username:'blocked_'+id},403);
+const duplicateClub={...firstClub,username:'extra_'+id,studentNo:'X'+id};
+await admin.req('/admin/clubs',duplicateClub,400);
+await admin.req('/admin/clubs',{...duplicateClub,id:firstSaved.id,version:1,name:'不得通过编辑创建账号'+id},400);
+eq((await admin.get('/admin/users')).users.length,4);
+eq((await admin.get('/admin/clubs')).clubs.length,2);
+const disabled=await admin.req('/admin/users',{action:'save',role:'student',studentNo:'O'+id,username:'off_'+id,realName:'未启用',password:pwd});
+await admin.req('/admin/users',{action:'status',id:disabled.id,version:1,status:'INACTIVE'});
+await admin.req('/admin/clubs',{...firstClub,name:'未启用负责人',leaderId:disabled.id},400);
+const reassign=async (leaderId,version)=>admin.req('/admin/clubs',{action:'save',name:firstClub.name,category:'文艺',
+  id:firstSaved.id,version,leaderId});
+await reassign(peerId,1);
+eq((await owner.get('/session')).user.isLeader,false);
+await owner.get('/club/profile',403);
+await owner.get('/my/registrations');
+eq((await peer.get('/session')).user.isLeader,true);
+await reassign(firstLeader.id,2);
+await peer.get('/club/profile',403);
+checkOwnership();
+ok('create the first club with its own leader, reject invalid credentials, duplicate clubs and unauthorized creation');
 const makeLead=async (client,suffix)=>{
   const username='lead_'+suffix+id;
-  const leader=await admin.req('/admin/users',{action:'save',role:'leader',username,realName:'负责人'+suffix,password:pwd});
+  const leader=await admin.req('/admin/users',{action:'save',role:'student',studentNo:'L'+suffix+id,username,realName:'负责人'+suffix,password:pwd});
   const club=await admin.req('/admin/clubs',{action:'save',name:'测试社团'+suffix+id,category:'学术',description:'',contact:'',leaderId:leader.id});
-  await client.login(username,'leader');
+  await client.login(username,'student');
   return {leader:leader.id,club:club.id};
 };
 const primary=await makeLead(lead,'A'), secondary=await makeLead(other,'B');
@@ -200,7 +320,11 @@ ok('roster, statistics and activity summaries');
 const newClub=await admin.req('/admin/clubs',{action:'save',name:'新建社团'+id,category:'学术',description:'测试',contact:'场馆办公室',leaderId:secondary.leader});
 const cid=newClub.id;
 const formClub={clubId:cid,reason:'接手管理',plan:'每周举办一次活动'};
+eq((await a.get('/session')).user.isLeader,false);
+const beforeAssignment=(await a.get('/my/registrations')).events.map(e=>e.id);
 const firstApp=await a.req('/leader-applications',formClub);
+eq((await admin.get('/admin/clubs')).users.find(u=>u.id===alice).hasPending,true);
+await admin.req('/admin/clubs',{action:'save',name:'正在审批的申请人'+id,category:'公益',leaderId:alice},409);
 await a.req('/leader-applications',formClub,409);
 await b.req('/leader-applications/withdraw',{applicationId:firstApp.id},409);
 await a.req('/leader-applications/withdraw',{applicationId:firstApp.id});
@@ -214,8 +338,13 @@ await admin.req('/admin/leader-applications/review',{applicationId:final.id,deci
 const roles=(await a.get('/leader-applications/mine')).leadershipApplications.map(r=>r.status);
 eq(roles,['已通过','已驳回','已撤回']);
 eq((await a.get('/session')).role,'student');
+eq((await a.get('/session')).user.isLeader,true);
+eq((await a.get('/my/registrations')).events.map(e=>e.id),beforeAssignment);
+eq((await other.get('/session')).user.isLeader,true);
+eq((await other.get('/club/profile')).clubs.map(c=>c.id),[secondary.club]);
 await other.req('/club/select',{clubId:cid},403);
-const dual=new Client();await dual.login('test_A'+id,'leader',pwd);
+checkOwnership();
+const dual=new Client();await dual.login('test_A'+id,'student',pwd);
 const own=(await dual.get('/club/profile')).clubs[0];eq(own.id,cid);
 await dual.req('/club/profile',{clubId:cid,version:own.version,description:'新的介绍',contact:'社团室'});
 const version=(await dual.get('/club/profile')).clubs[0].version;
@@ -228,10 +357,14 @@ await admin.req('/admin/users',{action:'status',id:alice,version:testUser.versio
 await dual.get('/club/profile',401);await a.get('/my/registrations',401);
 await admin.req('/admin/users',{action:'status',id:alice,version:testUser.version+1,status:'ACTIVE'});
 await other.req('/club/select',{clubId:cid});
-await dual.req('/login',{role:'leader',username:'test_A'+id,password:pwd},401);
+await dual.req('/login',{role:'leader',username:'test_A'+id,password:pwd},400);
+await dual.login('test_A'+id,'student');
+eq((await dual.get('/session')).user.isLeader,false);
+await dual.get('/club/profile',403);
+await dual.get('/my/registrations');
 ok('leadership transfer, revocation, multiple clubs, disabled account');
-const created=await admin.req('/admin/users',{action:'save',username:'acct_'+id,realName:'新建账号',role:'leader',password:pwd});
-await admin.req('/admin/users',{action:'save',id:created.id,version:1,username:'acct_'+id,realName:'修改账号',role:'leader'});
+const created=await admin.req('/admin/users',{action:'save',username:'acct_'+id,realName:'新建账号',role:'student',studentNo:'U'+id,password:pwd});
+await admin.req('/admin/users',{action:'save',id:created.id,version:1,username:'acct_'+id,realName:'修改账号',role:'student',studentNo:'U'+id});
 eq((await users()).find(u=>u.id===created.id).name,'修改账号');
 const newPass=randomUUID();
 const previous=new Client();await previous.login('test_B'+id,'student',pwd);
@@ -241,4 +374,29 @@ await b.login('test_B'+id,'student',newPass);
 await b.req('/logout',{});
 await b.get('/my/registrations',401);
 ok('user maintenance, password update and logout');
+await founder.req('/activity/create',form,403);
+const draft=await founder.req('/activity/create',{...form,title:'首次集体观测',clubId:approved.clubId});
+await founder.req('/activity/submit',{id:draft.id,version:1});
+await guest.get('/activity?id='+draft.id,404);
+await admin.req('/admin/review',{id:draft.id,revision:1,result:'APPROVED'});
+eq((await guest.get('/activity?id='+draft.id)).events[0].title,'首次集体观测');
+eq((await founder.get('/my/registrations')).events.length,0);
+await peer.req('/registration/apply',{activityId:draft.id});
+eq((await peer.get('/session')).user.isLeader,false);
+await peer.get('/club/participants?activityId='+draft.id,403);
+eq((await founder.get('/club/participants?activityId='+draft.id)).events[0].people.length,1);
+checkOwnership();
+ok('founder can run activities for their own club, publication still requires review');
+// 移交主社团时，原负责人应自动转到自己仍负责的另一个社团。
+const secondAssignment=await admin.req('/admin/clubs',{action:'save',name:'观测小组'+id,category:'学术',leaderId:founderId});
+eq((await founder.get('/session')).clubId,approved.clubId);
+await admin.req('/admin/clubs',{action:'save',id:approved.clubId,version:1,name:proposal.clubName,
+  description:proposal.description,category:proposal.category,contact:proposal.contact,leaderId:peerId});
+eq((await founder.get('/session')).clubId,secondAssignment.id);
+eq((await founder.get('/club/profile')).clubs.map(c=>c.id),[secondAssignment.id]);
+await founder.req('/club/select',{clubId:approved.clubId},403);
+eq((await peer.get('/session')).clubId,approved.clubId);
+eq((await peer.get('/my/registrations')).events.map(e=>e.id),[draft.id]);
+checkOwnership();
+ok('handing over the primary club preserves other clubs and existing registrations');
 console.log(JSON.stringify({complete:true,assertions:checked,run:id,alice,bob,event,registration:first.registrationId,club:cid}));

@@ -26,10 +26,9 @@
         <form id="credentials" method="post" data-endpoint="/login" novalidate>
           <div class="login-roles" role="radiogroup" aria-label="登录身份" aria-describedby="role-hint">
             <label><input type="radio" name="role" value="student" checked><span><i data-icon="user"></i>学生</span></label>
-            <label><input type="radio" name="role" value="leader"><span><i data-icon="building"></i>负责人</span></label>
             <label><input type="radio" name="role" value="admin"><span><i data-icon="grid"></i>管理员</span></label>
           </div>
-          <p class="hint" id="role-hint" aria-live="polite">报名校园活动，查看报名与签到记录。</p>
+          <p class="hint" id="role-hint" aria-live="polite">报名校园活动、申请建社，或管理你负责的社团。</p>
           <label class="field">用户名
             <input name="username" type="text" maxlength="50" required placeholder="请输入用户名" autocomplete="username">
           </label>
@@ -48,7 +47,6 @@
         </form>
         <div class="auth-links">
           <a class="link" id="switch-auth" href="${pageContext.request.contextPath}/pages/register.jsp">注册学生账号</a>
-          <a class="link" id="apply-path" href="${pageContext.request.contextPath}/pages/login.jsp?next=leader-apply" hidden>申请成为社团负责人</a>
           <a class="link" id="guest-path" href="${pageContext.request.contextPath}/index.jsp">以游客身份浏览<span data-icon="right"></span></a>
         </div>
       </div>

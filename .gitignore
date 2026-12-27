@@ -46,10 +46,11 @@ application*.yaml
 id_rsa*
 id_ed25519*
 
-# 只提交建表与只读检查脚本。忽略数据导出、账号记录和旧部署备份。
+# 只提交建表、结构升级与只读检查脚本。忽略数据导出、账号记录和旧部署备份。
 *.sql
 *.sql.*
 !/database/schema.sql
+!/database/upgrade-club-applications.sql
 !/database/verify.sql
 *.dump
 *.dmp
@@ -104,6 +105,7 @@ reports/
 /docs/technical/*
 !/docs/technical/app.properties.example
 !/docs/technical/宝塔部署步骤.md
+!/docs/technical/技术文档.md
 !/docs/technical/依赖说明.md
 !/docs/technical/业务表关系.svg
 

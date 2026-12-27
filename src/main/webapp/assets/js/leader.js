@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  if (!App.allowed || App.role !== 'leader' || !App.club) return;
+  if (!App.allowed || !App.club) return;
   const { db, club, stage, count } = App;
   const onList = document.body.dataset.page === 'leader';
   const list = document.getElementById('activity-list');

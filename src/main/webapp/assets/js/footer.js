@@ -5,16 +5,16 @@
   const footer = document.getElementById('footer');
   const { role, root, home, pages, loginUrl, esc, icon, modal } = App;
   const services = {
-    guest: [['账号登录', loginUrl], ['学生注册', loginUrl.replace('login.jsp', 'register.jsp')], ['申请成为社团负责人', pages + 'login.jsp?next=leader-apply']],
-    student: [['报名中优先', home + '?sort=open#find'], ['我的报名', pages + 'my-registration.jsp'], ['申请成为社团负责人', pages + 'leader-apply.jsp']],
-    leader: [['活动管理', pages + 'leader.jsp'], ['社团资料', pages + 'club-profile.jsp']],
-    admin: [['活动审核', pages + 'admin.jsp'], ['负责人申请', pages + 'admin-applications.jsp'], ['数据统计', pages + 'admin-stats.jsp']]
+    guest: [['账号登录', loginUrl], ['学生注册', loginUrl.replace('login.jsp', 'register.jsp')], ['申请创建或接任社团', pages + 'login.jsp?next=leader-apply']],
+    student: [['报名中优先', home + '?sort=open#find'], ['我的报名', pages + 'my-registration.jsp'], ['申请创建或接任社团', pages + 'leader-apply.jsp']],
+    admin: [['活动审核', pages + 'admin.jsp'], ['社团申请', pages + 'admin-applications.jsp'], ['数据统计', pages + 'admin-stats.jsp']]
   };
+  if (App.user?.isLeader) services.student.push(['社团工作台', pages + 'leader.jsp']);
   const help = {
     '登录帮助': [
       ['浏览活动', '无需登录即可查看已发布的活动。选择感兴趣的海报，查看活动时间、地点和报名要求。'],
       ['学生账号', '首次使用可先注册学生账号。登录时选择学生身份，填写用户名和密码。'],
-      ['社团负责人', '使用学生账号登录后，进入「负责人申请」提交材料并查看审核进度。获批后退出，用原账号选择负责人身份重新登录。已有负责人账号可直接登录。'],
+      ['社团负责人', '用学生账号登录，进入「社团申请」创建或接任社团。获批后即可进入「社团工作台」。活动报名和社团任职分别记录。'],
       ['系统管理员', '请使用已分配的账号，并在登录时选择管理员身份。']
     ],
     '报名与签到': [

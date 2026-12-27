@@ -3,7 +3,7 @@
 <html lang="zh-CN" data-context-path="${pageContext.request.contextPath}">
 <head>
   <%@ include file="/WEB-INF/jspf/head.jspf" %>
-  <title>负责人申请 · 集野</title>
+  <title>社团申请 · 集野</title>
   <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/desk.css">
   <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/admin-review.css">
   <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/admin-applications.css">
@@ -20,7 +20,7 @@
     <%@ include file="/WEB-INF/jspf/sidebar.jspf" %>
     <section class="desk-body" aria-labelledby="heading">
       <div class="desk-header">
-        <h1 class="marker" id="heading">负责人申请</h1>
+        <h1 class="marker" id="heading">社团申请</h1>
         <label class="admin-search">
           <span data-icon="search" aria-hidden="true"></span>
           <input type="search" id="search" name="q" placeholder="搜索姓名、学号或社团" aria-label="搜索姓名、学号或社团">

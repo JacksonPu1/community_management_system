@@ -184,7 +184,7 @@
 .auth-body form { margin-top: 22px; }
 .auth-body .field input, .auth-body .full { min-height: 48px; }
 .login-roles {
-  display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); padding: 4px;
+  display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); padding: 4px;
   border-radius: 15px; background: #d9e5f680; border: 1px solid #a7bdd970;
 }
 .login-roles label { position: relative; min-width: 0; }

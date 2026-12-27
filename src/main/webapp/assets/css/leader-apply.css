@@ -18,6 +18,30 @@
 .apply-label span, .apply-summary .hint, .apply-comment .hint, .apply-history .hint {
   color: var(--muted); font-size: 14px; font-weight: 400;
 }
+.apply-kind {
+  display: flex; gap: 6px; border-radius: 14px; padding: 5px;
+  background: var(--field); margin-bottom: 12px;
+}
+.apply-kind label {
+  flex: 1; cursor: pointer; position: relative; text-align: center;
+  font-weight: 600; font-size: clamp(14px, 2vw, 16px); padding: 10px 0; border-radius: 10px;
+}
+.apply-kind input {
+  position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%;
+  padding: 0; min-height: 0; margin: 0; cursor: pointer;
+}
+.apply-kind label:has(:checked) { color: var(--blue); background: white; box-shadow: 0 1px 5px #1529521c; }
+.apply-kind label:has(:focus-visible) { outline: 2px solid var(--blue); }
+#kind-note { color: var(--muted); font-size: 15px; }
+#proposal { margin: 0; padding: 0; border: none; min-width: 0; }
+.proposal-row { display: grid; gap: 16px; grid-template-columns: minmax(0,1.6fr) minmax(0,1fr); }
+#leader-request .proposal-row .field { margin-bottom: 0; min-width: 0; }
+#leader-request #proposal > .field:last-child { margin-bottom: 0; }
+.apply-summary, .apply-owned { overflow-wrap: anywhere; }
+.apply-owned { display: grid; gap: 8px; padding: 0; list-style: none; margin: 14px 0; }
+.apply-owned li { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font-weight: 600; }
+#request-result .actions { flex-wrap: wrap; }
+@media (max-width: 520px) { .proposal-row { grid-template-columns: minmax(0,1fr); gap: 0; } }
 #leader-request textarea { line-height: 1.55; }
 #leader-request .field { margin-block: 19px; }
 .apply-page .actions { gap: 22px; }

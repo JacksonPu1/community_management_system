@@ -3,6 +3,7 @@
 #application-list td:last-child { white-space:nowrap; }
 .application-facts { margin:0; overflow-wrap:anywhere; }
 .application-facts dt { font-weight:600; }
+.application-facts dd { white-space: pre-wrap; }
 .application-facts + .desk-note { margin-top:18px; }
 .application-facts ~ #review .field { margin-top:20px; }
 .application-facts ~ #review .actions { margin-top:16px; }

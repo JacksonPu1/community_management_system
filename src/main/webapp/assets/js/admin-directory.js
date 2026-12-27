@@ -15,8 +15,7 @@
     ? ['社团名称', '类别', '负责人', '活动数', '状态', '操作']
     : ['姓名', '用户名', '学号', '角色', '状态', '操作'];
   const leader = id => db.users.find(u => u.id === id);
-  const activeLeader = (u, club = null) => u?.active &&
-    (u.role === 'leader' || (club?.leaderId === u.id && u.role === 'student'));
+  const eligible = u => u?.active && u.role === 'student' && !u.hasPending;
   const managed = id => db.clubs.filter(c => c.leaderId === id);
   const normalized = text => String(text || '').trim().toLowerCase();
 
@@ -24,10 +23,10 @@
     for (const cat of App.categories) select.add(new Option(cat, cat));
   }
 
-  function addLeaders(select, exceptId, club) {
+  function addLeaders(select, exceptId) {
     for (const u of db.users) {
-      if (activeLeader(u, club) && u.id !== exceptId) {
-        select.add(new Option(`${u.name}（${u.username}）`, String(u.id)));
+      if (eligible(u) && u.id !== exceptId) {
+        select.add(new Option(`${u.name}（${u.no || u.username}）`, String(u.id)));
       }
     }
   }
@@ -38,9 +37,10 @@
     if (isClub) {
       if (fields.category.value && fields.category.value !== entry.cat) return false;
       const owner = leader(entry.leaderId);
-      return [entry.name, owner?.name, owner?.username].some(v => normalized(v).includes(q));
+      return [entry.name, owner?.name, owner?.username, owner?.no].some(v => normalized(v).includes(q));
     }
-    if (fields.role.value && entry.role !== fields.role.value && !(fields.role.value==='leader' && managed(entry.id).length)) return false;
+    const role = fields.role.value;
+    if (role === 'leader' ? !entry.isLeader : role && role !== entry.role) return false;
     return [entry.name, entry.username, entry.no].some(v => normalized(v).includes(q));
   }
 
@@ -56,26 +56,22 @@
       ? [esc(entry.name), esc(entry.cat), esc(leader(entry.leaderId)?.name || '待分配'),
           String(entry.activityCount)]
       : [esc(entry.name), esc(entry.username), esc(entry.no || '—'),
-        esc(names[entry.role]) + (entry.role === 'student' && managed(entry.id).length
-          ? '<span class="hint">兼社团负责人</span>' : '')];
+        esc(names[entry.role]) + (entry.isLeader
+          ? `<span class="hint">负责社团　${esc(managed(entry.id).map(c => c.name).join('、'))}</span>` : '')];
     return [...values, status(entry.active ? '已启用' : '已停用'), buttons];
   }
 
   function render() {
-    const noLeader = isClub && !db.users.some(u => activeLeader(u));
     const message = !records.length && isClub ?
-      (noLeader ? '请先在用户管理中新增一名社团负责人。' : '暂无社团，可点击右上角新增社团。') :
+      '暂无社团。学生可提交建社申请，审核通过后自动成为该社团负责人。' :
       `没有符合条件的${label}，请调整或清除筛选。`;
     App.table(list, headers, records.filter(matches).map(row), message);
-    if (isClub) {
-      document.getElementById('add-entry').disabled = noLeader;
-      if (noLeader && !records.length) {
-        const link = document.createElement('a');
-        link.href = App.pages + 'admin-users.jsp';
-        link.className = 'link';
-        link.textContent = '前往用户管理';
-        list.querySelector('.desk-empty').append(link);
-      }
+    if (isClub && !records.length) {
+      const link = document.createElement('a');
+      link.href = App.pages + 'admin-applications.jsp';
+      link.className = 'link';
+      link.textContent = '查看社团申请';
+      list.querySelector('.desk-empty').append(link);
     }
   }
 
@@ -104,25 +100,30 @@
   function saveClub(form, entry) {
     const f = form.elements;
     const name = f.name.value.trim();
-    const leaderId = Number(f.leaderId.value);
+    const create = !entry && f.leaderId.value === 'new';
+    const leaderId = create ? 'new' : Number(f.leaderId.value);
     if (!name) return fieldError(f.name, '请输入社团名称。');
     if (db.clubs.some(c => c !== entry && normalized(c.name) === normalized(name))) {
       return fieldError(f.name, '社团名称已存在，请使用其他名称。');
     }
-    if (!activeLeader(leader(leaderId), entry)) {
-      return fieldError(f.leaderId, '请选择已启用的社团负责人。');
+    const body = {name, leaderId, category:f.category.value,
+      description:f.description.value.trim(), contact:f.contact.value.trim()};
+    if (create) {
+      const student = saveUser(form, null);
+      if (!student) return;
+      const {username, realName, studentNo, password} = student;
+      Object.assign(body, {username, realName, studentNo, password});
+    } else if (!eligible(leader(leaderId))) {
+      return fieldError(f.leaderId, '请选择已启用且没有待审申请的学生。');
     }
-    return {
-      name, leaderId, cat: f.category.value,
-      desc: f.description.value.trim(), contact: f.contact.value.trim()
-    };
+    return body;
   }
 
   function saveUser(form, entry) {
     const f = form.elements;
     const username = f.username.value.trim();
     const name = f.realName.value.trim();
-    const role = f.role.value;
+    const role = isClub ? 'student' : f.role.value;
     const no = role === 'student' ? f.studentNo.value.trim() : '';
     const duplicate = (key, value) => db.users.some(u =>
       u !== entry && normalized(u[key]) === normalized(value));
@@ -131,19 +132,37 @@
     if (!name) return fieldError(f.realName, '请输入姓名。');
     if (role === 'student' && !no) return fieldError(f.studentNo, '请填写学生学号。');
     if (no && duplicate('no', no)) return fieldError(f.studentNo, '该学号已有对应账号。');
-    return {username, name, role, no};
+    const body = {username, realName:name, role, studentNo:no};
+    if (!entry) {
+      if (!f.password.value.trim()) return fieldError(f.password, '请设置初始密码。');
+      if (f.password.value.length < 8) return fieldError(f.password, '初始密码至少需要 8 个字符。');
+      body.password = f.password.value;
+    }
+    return body;
   }
 
   function prepareClub(form, entry) {
     const f = form.elements;
     addCategories(f.category);
-    addLeaders(f.leaderId, null, entry);
+    addLeaders(f.leaderId);
+    form.querySelector('[data-pending]').hidden = !db.users.some(u => u.active && u.hasPending);
     if (entry) {
       f.name.value = entry.name;
       f.category.value = entry.cat;
       f.leaderId.value = entry.leaderId;
       f.contact.value = entry.contact;
       f.description.value = entry.desc;
+    } else {
+      const noStudents = f.leaderId.options.length === 1;
+      f.leaderId.add(new Option('新建学生账号', 'new'));
+      if (noStudents) f.leaderId.value = 'new';
+      const account = form.querySelector('[data-new-leader]');
+      const syncAccount = () => {
+        account.hidden = account.disabled = f.leaderId.value !== 'new';
+        if (account.hidden) f.password.value = '';
+      };
+      f.leaderId.addEventListener('change', syncAccount);
+      syncAccount();
     }
     f.name.focus();
   }
@@ -159,11 +178,12 @@
       f.username.value = entry.username;
       f.realName.value = entry.name;
       f.role.value = entry.role;
-      f.role.disabled = entry.id === App.user.id || hasHistory || hasClubs;
+      f.role.disabled = entry.id === App.user.id || hasHistory || hasClubs || entry.hasPending;
       f.studentNo.value = entry.no;
       f.studentNo.readOnly = Boolean(entry.no);
       const tips = [];
       if (entry.id === App.user.id) tips.push('无法修改当前登录账号的角色。');
+      else if (entry.hasPending) tips.push('请先处理该学生的社团申请，再更改角色。');
       else if (hasHistory) tips.push('有报名记录的学生保留原角色。');
       else if (hasClubs) tips.push('请先在社团管理中移交负责的社团，再更改角色。');
       if (entry.no) tips.push('学号已绑定，不可修改。');
@@ -193,12 +213,6 @@
       event.preventDefault();
       const values = isClub ? saveClub(form, entry) : saveUser(form, entry);
       if (!values) return;
-      if (!isClub && !entry) {
-        const password = form.elements.password;
-        if (!password.value.trim()) return fieldError(password, '请设置初始密码。');
-        if (password.value.length < 8) return fieldError(password,'初始密码至少需要 8 个字符。');
-        values.password = password.value;
-      }
       if (entry && isClub && entry.leaderId !== values.leaderId) {
         const ok = await App.confirm({
           title: '更换社团负责人？',
@@ -216,11 +230,7 @@
         if (!ok) return;
       }
 
-      const body = isClub
-        ? {name:values.name,category:values.cat,description:values.desc,contact:values.contact,leaderId:values.leaderId}
-        : {username:values.username,realName:values.name,studentNo:values.no,role:values.role};
-      if (values.password) body.password=values.password;
-      await save({...body,action:'save'},entry,label+'资料已保存',form);
+      await save({...values,action:'save'},entry,label+'资料已保存',form);
     });
   }
 
@@ -232,15 +242,15 @@
     const clubNames = clubs.map(c => c.name).join('、');
     const hint = select.options.length > 1
       ? '请选择接替人。移交后，该账号将无法登录。'
-      : '没有可用的接替人，请先新增或启用其他社团负责人。';
+      : '没有可选的接替人，请先启用其他学生账号或处理待审申请。';
     form.querySelector('[data-managed]').textContent = `${user.name}负责${clubNames}。${hint}`;
     form.querySelector('[type="submit"]').disabled = select.options.length === 1;
     form.querySelector('[data-cancel]').addEventListener('click', App.close);
     form.addEventListener('submit', event => {
       event.preventDefault();
       const id = Number(select.value);
-      if (id === user.id || !activeLeader(leader(id))) {
-        return fieldError(select, '请选择其他已启用的负责人。');
+      if (id === user.id || !eligible(leader(id))) {
+        return fieldError(select, '请选择其他已启用且没有待审申请的学生。');
       }
       save({action:'status',status:'INACTIVE',replacementId:id},user,'社团已移交，账号已停用',form);
     });
