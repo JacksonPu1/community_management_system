@@ -1,0 +1,12 @@
+# Copy outside the project and the public web directory as app.properties.
+# Fill only the private copy. Never put real credentials in this template.
+# This example assumes MySQL runs on the same host as Tomcat.
+# Match the port, database and username to the values in the BT panel.
+url=jdbc:mysql://127.0.0.1:3306/jiye_club?sslMode=REQUIRED&connectionTimeZone=Asia/Shanghai&forceConnectionTimeZoneToSession=false&connectTimeout=4000&socketTimeout=15000&allowLoadLocalInfile=false&characterEncoding=UTF-8
+username=
+password=
+
+# For a new site only. Use a separate random password of 12 to 128 characters.
+# After changing the initial website password, remove both bootstrap entries.
+bootstrap.username=
+bootstrap.password=

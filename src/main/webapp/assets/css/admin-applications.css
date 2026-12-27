@@ -1,0 +1,24 @@
+#application-counts > div:first-child dd { color:var(--blue); }
+#application-list .hint { display:block; font-weight:400; font-variant-numeric:tabular-nums; }
+#application-list td:last-child { white-space:nowrap; }
+.application-facts { margin:0; overflow-wrap:anywhere; }
+.application-facts dt { font-weight:600; }
+.application-facts + .desk-note { margin-top:18px; }
+.application-facts ~ #review .field { margin-top:20px; }
+.application-facts ~ #review .actions { margin-top:16px; }
+.application-facts ~ #review textarea { min-height:6em; }
+@media(max-width:760px) {
+  #application-filters { grid-template-columns:repeat(5,minmax(0,1fr)); }
+  #application-filters button { padding-inline:0; }
+  #application-list tr {
+    display:grid;
+    grid-template-columns:minmax(0,1fr) auto;
+    gap:3px 10px;
+  }
+  #application-list td { grid-column:1/-1; padding-block:0; }
+  #application-list td:first-child { grid-column:1; gap:4px 10px; }
+  #application-list td:nth-child(4) { grid-column:2; grid-row:1; }
+  #application-list td:nth-child(4)::before, #application-list td:last-child::before { display:none; }
+  #application-list td:last-child { justify-content:flex-end; }
+  #application-list td:last-child button { min-height:44px; }
+}

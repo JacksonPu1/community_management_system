@@ -1,0 +1,2 @@
+<%@ page pageEncoding="UTF-8" %>
+    <aside class="desk-side" id="side"></aside>

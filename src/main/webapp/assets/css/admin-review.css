@@ -1,0 +1,127 @@
+/* 活动审核与统计专用布局。侧栏、状态和表格使用 desk.css。 */
+.admin-search {
+  position: relative;
+  width: min(40%, 380px);
+  font-size: clamp(15px, 1.2vw, 18px);
+}
+
+.admin-search [data-icon] {
+  position: absolute;
+  left: .9em;
+  top: 50%;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.admin-search input {
+  width: 100%;
+  padding-left: 2.7em;
+}
+
+#all-link {
+  display: flex;
+  width: fit-content;
+  margin: 18px auto;
+}
+
+.review-layout {
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: clamp(24px, 3.5vw, 58px);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  padding: clamp(20px, 2vw, 28px);
+  box-shadow: var(--shadow-card);
+  font-size: clamp(16px, 1.25vw, 19px);
+}
+
+.review-layout h3 {
+  margin-top: 0;
+}
+
+.review-stage {
+  display: flex;
+  gap: 16px;
+  margin-top: 22px;
+  align-items: center;
+}
+
+.review-layout .history {
+  margin-top: 0;
+}
+
+#review .field {
+  font-size: inherit;
+}
+
+#review .actions {
+  margin: 0;
+}
+
+#review:not([hidden]) + #history {
+  grid-column: 1 / -1;
+}
+
+#history:empty {
+  display: none;
+}
+
+#club-filter {
+  max-width: 48%;
+  font-size: 16px;
+  text-overflow: ellipsis;
+}
+
+.stats-heading {
+  font-size: 1.05em;
+  margin: 1.5em 0 15px;
+}
+
+#rate {
+  display: flex;
+  align-items: center;
+  gap: .32em;
+}
+#rate::after {
+  content: '';
+  border-radius: 50%;
+  width: .86em;
+  height: .86em;
+  flex: none;
+  background: conic-gradient(var(--blue) var(--progress), #c1d2fb 0);
+  mask: radial-gradient(farthest-side, transparent 68%, black 70%);
+}
+#event-stats .desk-meter i::before { background: var(--green); }
+#event-stats td:first-child { max-width: 23vw; }
+
+@media (max-width: 760px) {
+  .admin-search {
+    width: 100%;
+  }
+
+  .review-layout {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 0;
+    border: 0;
+    box-shadow: none;
+  }
+
+  .desk-total:not(.overview) { grid-template-columns: repeat(5, minmax(0,1fr)); }
+  .desk-total:not(.overview) dt { font-size: clamp(12px,3.3vw,14px); }
+  .desk-total:not(.overview) dd { font-size: clamp(17px,4.7vw,24px); margin-top: 4px; }
+  #rate::after { display: none; }
+  #rate { justify-content: center; }
+  #event-stats td:first-child { max-width: none; }
+  #event-stats tr {
+    display: grid;
+    grid-template-columns: minmax(0,1fr) auto;
+    gap: 2px 10px;
+  }
+  #event-stats td { grid-column: 1/-1; padding-block: 2px; }
+  #event-stats td:first-child { grid-column: 1; }
+  #event-stats td:nth-child(3) { grid-column: 2; grid-row: 1; }
+  #event-stats td:nth-child(3)::before { display: none; }
+
+  #review .actions button {
+    min-height: 44px;
+  }
+}
