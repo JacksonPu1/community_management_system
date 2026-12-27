@@ -4,7 +4,7 @@
 
 前端使用 JSP、CSS 和原生 JavaScript。后端使用 Java 17、Servlet 4.0、Tomcat 9 和 JDBC，数据存入 MySQL 8。项目用 JDK 自带的 `javac` 和 `jar` 构建 WAR。
 
-[技术文档](docs/technical/技术文档.md) · [业务表关系图](docs/technical/业务表关系.svg) · [页面与接口](docs/frontend/JSP-INTEGRATION.md) · [宝塔部署](docs/technical/宝塔部署步骤.md)
+[更新日志](CHANGELOG.md) · [技术文档](docs/technical/技术文档.md) · [业务表关系图](docs/technical/业务表关系.svg) · [页面与接口](docs/frontend/JSP-INTEGRATION.md) · [宝塔部署](docs/technical/宝塔部署步骤.md)
 
 > **旧站升级**　原来有独立负责人登录入口的站点，请先停站、备份，按[旧库升级步骤](docs/technical/技术文档.md#旧库升级)核对学号和任职后再更新。新建空库可直接启动。
 
